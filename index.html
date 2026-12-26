@@ -3,73 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LINE 散步趣金幣金字塔（雲端同步版）</title>
+  <title>LINE 散步趣金幣金字塔</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    body {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 30%, #f8fafc 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+    .pyramid-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .pyramid-tier-box {
+      transition: all 0.2s ease;
+    }
     .tier-card {
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tier-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.12);
     }
     .tier-card:active {
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen pb-16">
+<body class="text-slate-800 min-h-screen pb-20">
 
   <!-- Toast 提示 -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900/90 backdrop-blur text-white text-sm px-5 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
 
-  <!-- 頂部導覽列 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <span class="text-2xl">🚶‍♂️</span>
-        <div>
-          <h1 class="text-lg font-bold text-slate-900 leading-tight">LINE 散步趣金幣金字塔</h1>
-          <div class="flex items-center gap-2 text-xs text-slate-500">
-            <span id="syncStatus" class="inline-flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span> 準備連線...
-            </span>
-            <span id="totalCount"></span>
-          </div>
-        </div>
+  <!-- 頂部 Hero 標題區 -->
+  <header class="pt-6 pb-4 px-4 text-center">
+    <div class="max-w-5xl mx-auto">
+      <div class="inline-flex items-center gap-2 bg-white/80 backdrop-blur border border-amber-200 px-3.5 py-1 rounded-full text-xs font-medium text-amber-800 shadow-sm mb-3">
+        <span id="syncStatus" class="inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> 雲端連線中...
+        </span>
+        <span class="text-amber-300">|</span>
+        <span id="totalCount">載入中</span>
       </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-amber-950 tracking-tight">
+        🔺 LINE 散步趣金幣金字塔
+      </h1>
+      <p class="text-xs sm:text-sm text-amber-800/80 mt-1.5">
+        大家都能即時看到同一份名單 · 短按複製代碼 · 長按修改金幣
+      </p>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="fetchData(true)" class="text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg transition">
-          🔄 重新整理
+      <!-- 主要操作按鈕列 -->
+      <div class="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+        <button onclick="openModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm px-5 py-2.5 rounded-full shadow-md hover:shadow-lg transition">
+          ➕ 加入金字塔
         </button>
-        <button onclick="copyShareLink()" class="text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg transition">
+        <button onclick="openDiceModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-4 py-2.5 rounded-full shadow-md transition">
+          🎲 隨機抽 50 名
+        </button>
+        <button onclick="copyShareLink()" class="bg-white hover:bg-amber-50 text-amber-900 border border-amber-200 font-semibold text-sm px-4 py-2.5 rounded-full shadow-sm transition">
           🔗 複製分享連結
         </button>
-        <button onclick="openModal()" class="text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-3.5 py-1.5 rounded-lg shadow-sm transition">
-          ➕ 加入金字塔
+        <button onclick="fetchData(true)" class="bg-white hover:bg-amber-50 text-slate-700 border border-slate-200 font-semibold text-sm px-3.5 py-2.5 rounded-full shadow-sm transition">
+          🔄 同步最新
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 mt-4 space-y-4">
+  <main class="max-w-5xl mx-auto px-4 space-y-4">
 
-    <!-- 可收合說明區塊 -->
-    <section class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-      <button onclick="toggleInfo()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition">
-        <span class="font-semibold text-sm text-slate-800">📖 功能說明、10層金字塔規則與操作教學</span>
-        <span id="infoArrow" class="text-slate-400 text-xs transition-transform">▼</span>
+    <!-- 可收合說明區 -->
+    <section class="bg-white/90 backdrop-blur rounded-2xl border border-amber-200/80 shadow-sm overflow-hidden">
+      <button onclick="toggleInfo()" class="w-full px-5 py-3 flex items-center justify-between text-left hover:bg-amber-50/50 transition">
+        <span class="font-bold text-sm text-amber-950">📖 功能說明、10 層金字塔與操作教學</span>
+        <span id="infoArrow" class="text-amber-600 text-xs transition-transform">▼</span>
       </button>
-      <div id="infoContent" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 text-sm text-slate-600 space-y-3">
-        <div class="bg-emerald-50 border border-emerald-100 rounded-lg p-3 text-emerald-900 space-y-1">
+      <div id="infoContent" class="hidden px-5 pb-5 pt-2 border-t border-amber-100 text-sm text-slate-600 space-y-3">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-950 space-y-1">
           <p>本Line散步趣金字塔網頁提供更快速的加好友和查詢他日好友金幣數量，因為有人希望加高的有人喜歡低的這個金字塔可以讓你更好的了解</p>
-          <p class="font-medium">本網站不做任何蒐集利用等其他用途請放心使用，並提供正確的資訊</p>
+          <p class="font-semibold">本網站不做任何蒐集利用等其他用途請放心使用，並提供正確的資訊</p>
         </div>
         <div>
-          <h3 class="font-bold text-slate-800 mb-1.5">🏆 金字塔說明（共 10 層）：</h3>
-          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs sm:text-sm">
+          <h3 class="font-bold text-slate-800 mb-2">🏆 金字塔說明（共 10 層）：</h3>
+          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm">
             <li>第 10 層（頂端）：250,001 以上 — 👑 王者 / 傳說</li>
             <li>第 9 層：120,001 ～ 250,000 — ✨ 宗師</li>
             <li>第 8 層：60,001 ～ 120,000 — 💎 鑽石</li>
@@ -82,95 +104,89 @@
             <li>第 1 層（底層）：500 含以下 — 🌱 見習 / 新手</li>
           </ul>
         </div>
-        <div class="bg-amber-50 border border-amber-100 rounded-lg p-2.5 text-amber-900 text-xs sm:text-sm">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-900 text-xs sm:text-sm">
           <strong>💡 操作說明：</strong>短按可直接複製好友代碼，長按（或點擊右上角 ✏️）可修改平均金幣數量。
         </div>
       </div>
     </section>
 
-    <!-- 工具列：搜尋、檢視切換、骰子、篩選 -->
-    <section class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-3">
-      <div class="flex flex-col sm:flex-row gap-2.5">
+    <!-- 搜尋、檢視切換與篩選列 -->
+    <section class="bg-white/90 backdrop-blur rounded-2xl border border-amber-200/80 p-4 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row gap-3">
         <div class="relative flex-1">
-          <input id="searchInput" type="text" placeholder="搜尋名稱或散步趣代碼（如自己金幣有變可搜尋修改）..." oninput="render()" class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+          <input id="searchInput" type="text" placeholder="搜尋名稱或散步趣代碼（金幣有變可直接搜尋修改）..." oninput="render()" class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition" />
+          <span class="absolute left-3.5 top-2.5 text-slate-400 text-sm">🔍</span>
         </div>
-        <div class="flex items-center gap-2">
-          <div class="inline-flex bg-slate-100 p-1 rounded-lg">
-            <button id="btnViewPyramid" onclick="setView('pyramid')" class="px-3 py-1 text-xs sm:text-sm font-medium rounded-md bg-white text-slate-900 shadow-sm transition">金字塔</button>
-            <button id="btnViewList" onclick="setView('list')" class="px-3 py-1 text-xs sm:text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition">清單</button>
-          </div>
-          <button onclick="openDiceModal()" class="text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-3 py-1.5 rounded-lg shadow-sm whitespace-nowrap transition">
-            🎲 隨機抽50名
-          </button>
+        <div class="inline-flex bg-amber-100/70 p-1 rounded-xl self-start sm:self-auto">
+          <button id="btnViewPyramid" onclick="setView('pyramid')" class="px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-amber-950 shadow-sm transition">🔺 金字塔</button>
+          <button id="btnViewList" onclick="setView('list')" class="px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg text-amber-800/70 hover:text-amber-950 transition">📋 清單</button>
         </div>
       </div>
 
-      <!-- 篩選列 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-100">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="tierFilters"></div>
-        <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer whitespace-nowrap ml-auto">
-          <input type="checkbox" id="hideFullToggle" onchange="render()" class="rounded text-emerald-600 focus:ring-emerald-500" />
+        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer whitespace-nowrap ml-auto">
+          <input type="checkbox" id="hideFullToggle" onchange="render()" class="rounded text-amber-500 focus:ring-amber-400" />
           隱藏已達好友上限
         </label>
       </div>
     </section>
 
-    <!-- 主要顯示區 -->
-    <div id="mainContainer" class="space-y-4">
-      <div class="text-center py-16 text-slate-400 text-sm">載入資料中...</div>
+    <!-- 金字塔 / 清單顯示區 -->
+    <div id="mainContainer" class="pt-2">
+      <div class="text-center py-16 text-amber-700/60 text-sm">載入雲端金字塔資料中...</div>
     </div>
   </main>
 
   <!-- 新增 / 編輯 Modal -->
-  <div id="memberModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl max-h-[90vh] overflow-y-auto">
+  <div id="memberModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto border border-amber-100">
       <div class="flex items-center justify-between mb-4">
-        <h2 id="modalTitle" class="text-lg font-bold text-slate-900">加入金字塔</h2>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        <h2 id="modalTitle" class="text-xl font-extrabold text-amber-950">加入金字塔</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
       </div>
 
       <form id="memberForm" onsubmit="saveMember(event)" class="space-y-3.5 text-sm">
         <input type="hidden" id="editId" />
         <div>
-          <label class="block font-medium text-slate-700 mb-1">名稱 <span class="text-rose-500">*</span></label>
-          <input id="inputName" required type="text" placeholder="請輸入你的 LINE 暱稱或名稱" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block font-semibold text-slate-700 mb-1">名稱 <span class="text-rose-500">*</span></label>
+          <input id="inputName" required type="text" placeholder="請輸入你的 LINE 暱稱或名稱" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
         <div>
-          <label class="block font-medium text-slate-700 mb-1">散步趣代碼 <span class="text-rose-500">*</span></label>
-          <input id="inputCode" required type="text" placeholder="例如：ABC12345" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block font-semibold text-slate-700 mb-1">散步趣代碼 <span class="text-rose-500">*</span></label>
+          <input id="inputCode" required type="text" placeholder="例如：ABC12345" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
         <div>
-          <label class="block font-medium text-slate-700 mb-1">每週平均金幣數 <span class="text-rose-500">*</span></label>
-          <input id="inputCoins" required type="number" min="0" placeholder="例如：18000" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <p id="tierPreview" class="text-xs text-emerald-600 mt-1"></p>
+          <label class="block font-semibold text-slate-700 mb-1">每週平均金幣數 <span class="text-rose-500">*</span></label>
+          <input id="inputCoins" required type="number" min="0" placeholder="例如：18000" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <p id="tierPreview" class="text-xs font-medium text-amber-700 mt-1"></p>
         </div>
         <label class="flex items-center gap-2 cursor-pointer py-1">
-          <input id="inputIsFull" type="checkbox" class="rounded text-rose-500 focus:ring-rose-500 w-4 h-4" />
-          <span class="font-medium text-slate-700">已達好友上限</span>
+          <input id="inputIsFull" type="checkbox" class="rounded text-rose-500 focus:ring-rose-400 w-4 h-4" />
+          <span class="font-semibold text-slate-700">已達好友上限</span>
         </label>
         <div>
-          <label class="block font-medium text-slate-700 mb-1">備註（選填）</label>
-          <input id="inputNote" type="text" placeholder="例如：常態上線、歡迎互加" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block font-semibold text-slate-700 mb-1">備註（選填）</label>
+          <input id="inputNote" type="text" placeholder="例如：常態上線、歡迎互加" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
         <div>
-          <label class="block font-medium text-slate-700 mb-1">選擇代表 Emoji</label>
+          <label class="block font-semibold text-slate-700 mb-1.5">選擇代表 Emoji</label>
           <div id="emojiPicker" class="flex flex-wrap gap-1.5"></div>
           <input type="hidden" id="inputEmoji" value="🚶" />
         </div>
         <div>
-          <label class="block font-medium text-slate-700 mb-1">選擇卡片顏色</label>
+          <label class="block font-semibold text-slate-700 mb-1.5">選擇卡片顏色</label>
           <div id="colorPicker" class="flex flex-wrap gap-2"></div>
           <input type="hidden" id="inputColor" value="#fef3c7" />
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
-          <button type="button" id="btnDelete" onclick="deleteMember()" class="hidden px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-lg font-medium transition">
+        <div class="flex items-center justify-between gap-2 pt-4 border-t border-slate-100">
+          <button type="button" id="btnDelete" onclick="deleteMember()" class="hidden px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-semibold transition">
             🗑️ 刪除
           </button>
           <div class="flex items-center gap-2 ml-auto">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition">取消</button>
-            <button type="submit" id="btnSave" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium shadow-sm transition">儲存並同步</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition">取消</button>
+            <button type="submit" id="btnSave" class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow-md transition">儲存並同步</button>
           </div>
         </div>
       </form>
@@ -178,20 +194,20 @@
   </div>
 
   <!-- 骰子隨機抽 50 名 Modal -->
-  <div id="diceModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl max-h-[85vh] flex flex-col">
+  <div id="diceModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[85vh] flex flex-col border border-indigo-100">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-bold text-slate-900">🎲 隨機抽 50 名好友</h2>
-        <button onclick="closeDiceModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        <h2 class="text-xl font-extrabold text-slate-900">🎲 隨機抽 50 名好友</h2>
+        <button onclick="closeDiceModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
       </div>
       <div class="flex items-center justify-between gap-2 mb-3 text-sm">
-        <label class="inline-flex items-center gap-1.5 text-slate-700 cursor-pointer">
+        <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer">
           <input type="checkbox" id="diceOnlyOpen" checked onchange="rollDice()" class="rounded text-indigo-600" />
           僅限未滿好友
         </label>
         <div class="flex gap-2">
-          <button onclick="rollDice()" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-medium">🔄 重抽</button>
-          <button onclick="copyDiceIds()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium">📋 複製全部 ID</button>
+          <button onclick="rollDice()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold">🔄 重抽</button>
+          <button onclick="copyDiceIds()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm">📋 複製全部 ID</button>
         </div>
       </div>
       <div id="diceResults" class="overflow-y-auto flex-1 space-y-1.5 pr-1 text-sm"></div>
@@ -203,16 +219,16 @@
     const CACHE_KEY = 'walkfun_pyramid_cache_v1';
 
     const TIERS = [
-      { level: 10, name: '王者 / 傳說', icon: '👑', min: 250001, max: Infinity, range: '250,001 以上', badge: 'bg-amber-100 text-amber-900 border-amber-300' },
-      { level: 9,  name: '宗師',        icon: '✨', min: 120001, max: 250000,   range: '120,001 ～ 250,000', badge: 'bg-purple-100 text-purple-900 border-purple-300' },
-      { level: 8,  name: '鑽石',        icon: '💎', min: 60001,  max: 120000,   range: '60,001 ～ 120,000', badge: 'bg-sky-100 text-sky-900 border-sky-300' },
-      { level: 7,  name: '翡翠',        icon: '💠', min: 30001,  max: 60000,    range: '30,001 ～ 60,000', badge: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
-      { level: 6,  name: '白金',        icon: '⚪', min: 15001,  max: 30000,    range: '15,001 ～ 30,000', badge: 'bg-teal-50 text-teal-900 border-teal-200' },
-      { level: 5,  name: '黃金',        icon: '🟡', min: 7501,   max: 15000,    range: '7,501 ～ 15,000', badge: 'bg-yellow-50 text-yellow-900 border-yellow-200' },
-      { level: 4,  name: '白銀',        icon: '⚪', min: 3001,   max: 7500,     range: '3,001 ～ 7,500', badge: 'bg-slate-100 text-slate-800 border-slate-300' },
-      { level: 3,  name: '青銅',        icon: '🟤', min: 1501,   max: 3000,     range: '1,501 ～ 3,000', badge: 'bg-orange-50 text-orange-900 border-orange-200' },
-      { level: 2,  name: '黑鐵',        icon: '⚙️', min: 501,    max: 1500,     range: '501 ～ 1,500', badge: 'bg-zinc-100 text-zinc-800 border-zinc-300' },
-      { level: 1,  name: '見習 / 新手', icon: '🌱', min: 0,      max: 500,      range: '500 含以下', badge: 'bg-lime-50 text-lime-900 border-lime-200' },
+      { level: 10, name: '王者 / 傳說', icon: '👑', min: 250001, max: Infinity, range: '250,001+', width: 'sm:w-[34%]', bg: 'bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-400' },
+      { level: 9,  name: '宗師',        icon: '✨', min: 120001, max: 250000,   range: '120,001–250,000', width: 'sm:w-[42%]', bg: 'bg-gradient-to-r from-purple-100 to-fuchsia-100 border-purple-300' },
+      { level: 8,  name: '鑽石',        icon: '💎', min: 60001,  max: 120000,   range: '60,001–120,000',  width: 'sm:w-[50%]', bg: 'bg-gradient-to-r from-sky-100 to-cyan-100 border-sky-300' },
+      { level: 7,  name: '翡翠',        icon: '💠', min: 30001,  max: 60000,    range: '30,001–60,000',   width: 'sm:w-[58%]', bg: 'bg-gradient-to-r from-emerald-100 to-teal-100 border-emerald-300' },
+      { level: 6,  name: '白金',        icon: '⚪', min: 15001,  max: 30000,    range: '15,001–30,000',   width: 'sm:w-[66%]', bg: 'bg-gradient-to-r from-teal-50 to-slate-100 border-teal-200' },
+      { level: 5,  name: '黃金',        icon: '🟡', min: 7501,   max: 15000,    range: '7,501–15,000',    width: 'sm:w-[74%]', bg: 'bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-300' },
+      { level: 4,  name: '白銀',        icon: '⚪', min: 3001,   max: 7500,     range: '3,001–7,500',     width: 'sm:w-[81%]', bg: 'bg-slate-100/90 border-slate-300' },
+      { level: 3,  name: '青銅',        icon: '🟤', min: 1501,   max: 3000,     range: '1,501–3,000',     width: 'sm:w-[88%]', bg: 'bg-orange-50 border-orange-200' },
+      { level: 2,  name: '黑鐵',        icon: '⚙️', min: 501,    max: 1500,     range: '501–1,500',       width: 'sm:w-[94%]', bg: 'bg-zinc-100 border-zinc-300' },
+      { level: 1,  name: '見習 / 新手', icon: '🌱', min: 0,      max: 500,      range: '500 以下',        width: 'sm:w-full',  bg: 'bg-lime-50 border-lime-300' },
     ];
 
     const EMOJIS = ['🚶', '🏃', '👟', '🔥', '👑', '💎', '🌟', '🐱', '🐶', '🦊', '🐼', '🐸', '🍀', '🎯', '🚀', '☕'];
@@ -220,7 +236,7 @@
 
     let members = [];
     let currentView = 'pyramid';
-    let selectedLevels = new Set(); // 空集合代表全選
+    let selectedLevels = new Set();
     let diceList = [];
 
     function getTier(coins) {
@@ -241,7 +257,6 @@
       document.getElementById('syncStatus').innerHTML = `<span class="w-2 h-2 rounded-full ${dot}"></span> ${text}`;
     }
 
-    // API 讀取
     async function fetchData(showMsg = false) {
       setSyncStatus('loading', '雲端同步中...');
       try {
@@ -260,7 +275,6 @@
       }
     }
 
-    // API 寫入 (使用 text/plain 避免 CORS 預檢阻擋)
     async function postAction(action, data) {
       setSyncStatus('loading', '寫入雲端中...');
       const res = await fetch(API_URL, {
@@ -291,21 +305,21 @@
       const p = document.getElementById('btnViewPyramid');
       const l = document.getElementById('btnViewList');
       if (view === 'pyramid') {
-        p.className = 'px-3 py-1 text-xs sm:text-sm font-medium rounded-md bg-white text-slate-900 shadow-sm transition';
-        l.className = 'px-3 py-1 text-xs sm:text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+        p.className = 'px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-amber-950 shadow-sm transition';
+        l.className = 'px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg text-amber-800/70 hover:text-amber-950 transition';
       } else {
-        l.className = 'px-3 py-1 text-xs sm:text-sm font-medium rounded-md bg-white text-slate-900 shadow-sm transition';
-        p.className = 'px-3 py-1 text-xs sm:text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+        l.className = 'px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-amber-950 shadow-sm transition';
+        p.className = 'px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg text-amber-800/70 hover:text-amber-950 transition';
       }
       render();
     }
 
     function buildTierFilters() {
       const wrap = document.getElementById('tierFilters');
-      wrap.innerHTML = `<button onclick="clearTierFilters()" class="px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition ${selectedLevels.size === 0 ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300'}">全部</button>` +
+      wrap.innerHTML = `<button onclick="clearTierFilters()" class="px-3 py-1 rounded-full text-xs font-bold border whitespace-nowrap transition ${selectedLevels.size === 0 ? 'bg-amber-900 text-white border-amber-900' : 'bg-white text-slate-600 border-slate-300'}">全部</button>` +
         TIERS.map(t => {
           const active = selectedLevels.has(t.level);
-          return `<button onclick="toggleTierFilter(${t.level})" class="px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap transition ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">L${t.level} ${t.icon}</button>`;
+          return `<button onclick="toggleTierFilter(${t.level})" class="px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap transition ${active ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-300 hover:bg-amber-50'}">L${t.level} ${t.icon}</button>`;
         }).join('');
     }
 
@@ -337,7 +351,6 @@
       }).sort((a, b) => Number(b.coins) - Number(a.coins));
     }
 
-    // 短按複製、長按 500ms 編輯
     let pressTimer = null;
     let didLongPress = false;
 
@@ -377,13 +390,13 @@
 
     function render() {
       const list = getFilteredMembers();
-      document.getElementById('totalCount').textContent = `· 共 ${members.length} 人`;
+      document.getElementById('totalCount').textContent = `共 ${members.length} 人`;
       const container = document.getElementById('mainContainer');
       container.innerHTML = '';
 
       if (list.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-xl border border-dashed border-slate-300 py-14 text-center text-slate-400 text-sm">
-          目前沒有符合條件的成員<br/>點擊右上角「➕ 加入金字塔」成為第一位！
+        container.innerHTML = `<div class="bg-white/80 rounded-2xl border-2 border-dashed border-amber-200 py-14 text-center text-amber-800/60 text-sm">
+          目前沒有符合條件的成員<br/>點擊上方「➕ 加入金字塔」成為第一位吧！
         </div>`;
         return;
       }
@@ -392,38 +405,43 @@
         const tiersToShow = selectedLevels.size > 0 ? TIERS.filter(t => selectedLevels.has(t.level)) : TIERS;
         tiersToShow.forEach(tier => {
           const group = list.filter(m => getTier(m.coins).level === tier.level);
-          const section = document.createElement('div');
-          section.className = 'bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm';
-          section.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 text-xs font-bold rounded-full border ${tier.badge}">L${tier.level} ${tier.icon} ${tier.name}</span>
-                <span class="text-xs text-slate-400">${tier.range}</span>
+          const row = document.createElement('div');
+          row.className = 'pyramid-row';
+
+          const box = document.createElement('div');
+          box.className = `pyramid-tier-box w-full ${selectedLevels.size === 0 ? tier.width : 'w-full'} rounded-2xl border-2 p-3 shadow-sm ${tier.bg}`;
+          box.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-2 px-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-base">${tier.icon}</span>
+                <span class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">L${tier.level} ${tier.name}</span>
+                <span class="text-[11px] text-slate-600/80 hidden sm:inline">(${tier.range})</span>
               </div>
-              <span class="text-xs text-slate-500 font-medium">${group.length} 人</span>
+              <span class="text-[11px] font-bold bg-white/70 text-slate-700 px-2 py-0.5 rounded-full shrink-0">${group.length} 人</span>
             </div>
           `;
+
           if (group.length === 0) {
-            section.innerHTML += `<p class="text-xs text-slate-300 text-center py-2">尚無成員</p>`;
+            box.innerHTML += `<p class="text-xs text-slate-500/60 text-center py-1.5">尚無成員</p>`;
           } else {
             const grid = document.createElement('div');
             grid.className = 'flex flex-wrap justify-center gap-2';
             group.forEach(m => {
               const card = document.createElement('div');
-              card.className = 'tier-card relative rounded-xl border border-slate-200 px-3 py-2 min-w-[135px] max-w-[180px] cursor-pointer shadow-sm';
+              card.className = 'tier-card relative rounded-xl border border-black/10 px-3 py-2 min-w-[128px] max-w-[175px] cursor-pointer shadow-sm';
               card.style.backgroundColor = m.color || '#fef3c7';
               card.innerHTML = `
-                <button class="edit-btn absolute top-1 right-1 text-[11px] opacity-60 hover:opacity-100 p-0.5" title="編輯">✏️</button>
-                <div class="flex items-center gap-1.5 pr-4">
+                <button class="edit-btn absolute top-1 right-1 text-[11px] opacity-50 hover:opacity-100 p-0.5" title="編輯">✏️</button>
+                <div class="flex items-center gap-1 pr-4">
                   <span class="text-base">${escapeHtml(m.emoji || '🚶')}</span>
                   <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(m.name)}</span>
                 </div>
-                <div class="text-[11px] text-slate-600 mt-0.5 font-mono truncate">${escapeHtml(m.code)}</div>
+                <div class="text-[11px] text-slate-700/80 font-mono truncate mt-0.5">${escapeHtml(m.code)}</div>
                 <div class="flex items-center justify-between mt-1 gap-1">
-                  <span class="text-xs font-semibold text-amber-800">🪙 ${Number(m.coins).toLocaleString()}</span>
-                  ${m.isFull ? '<span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 rounded font-medium">已滿</span>' : ''}
+                  <span class="text-xs font-extrabold text-amber-800">🪙 ${Number(m.coins).toLocaleString()}</span>
+                  ${m.isFull ? '<span class="text-[10px] bg-rose-500 text-white px-1.5 rounded-full font-bold">滿</span>' : ''}
                 </div>
-                ${m.note ? `<div class="text-[10px] text-slate-500 mt-1 truncate" title="${escapeHtml(m.note)}">${escapeHtml(m.note)}</div>` : ''}
+                ${m.note ? `<div class="text-[10px] text-slate-600 mt-0.5 truncate" title="${escapeHtml(m.note)}">${escapeHtml(m.note)}</div>` : ''}
               `;
               card.querySelector('.edit-btn').addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -432,31 +450,32 @@
               attachCardEvents(card, m);
               grid.appendChild(card);
             });
-            section.appendChild(grid);
+            box.appendChild(grid);
           }
-          container.appendChild(section);
+          row.appendChild(box);
+          container.appendChild(row);
         });
       } else {
         const wrap = document.createElement('div');
-        wrap.className = 'bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm divide-y divide-slate-100';
+        wrap.className = 'bg-white rounded-2xl border border-amber-200 overflow-hidden shadow-sm divide-y divide-amber-100';
         list.forEach(m => {
           const tier = getTier(m.coins);
           const row = document.createElement('div');
-          row.className = 'tier-card flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 cursor-pointer';
+          row.className = 'tier-card flex items-center justify-between gap-3 px-4 py-3 hover:bg-amber-50/50 cursor-pointer';
           row.innerHTML = `
             <div class="flex items-center gap-3 min-w-0">
-              <span class="w-9 h-9 rounded-full flex items-center justify-center text-lg border border-slate-200 shrink-0" style="background-color:${m.color || '#fef3c7'}">${escapeHtml(m.emoji || '🚶')}</span>
+              <span class="w-10 h-10 rounded-full flex items-center justify-center text-lg border border-black/10 shrink-0 shadow-sm" style="background-color:${m.color || '#fef3c7'}">${escapeHtml(m.emoji || '🚶')}</span>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(m.name)}</span>
-                  <span class="text-[10px] px-1.5 py-0.5 rounded-full border ${tier.badge}">L${tier.level} ${tier.icon}</span>
-                  ${m.isFull ? '<span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-medium">好友已滿</span>' : ''}
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">L${tier.level} ${tier.icon}</span>
+                  ${m.isFull ? '<span class="text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-bold">好友已滿</span>' : ''}
                 </div>
                 <div class="text-xs text-slate-500 font-mono mt-0.5">${escapeHtml(m.code)} ${m.note ? `· ${escapeHtml(m.note)}` : ''}</div>
               </div>
             </div>
             <div class="flex items-center gap-3 shrink-0">
-              <span class="text-sm font-bold text-amber-700">🪙 ${Number(m.coins).toLocaleString()}</span>
+              <span class="text-sm font-extrabold text-amber-700">🪙 ${Number(m.coins).toLocaleString()}</span>
               <button class="edit-btn text-slate-400 hover:text-slate-700 p-1" title="編輯">✏️</button>
             </div>
           `;
@@ -471,10 +490,9 @@
       }
     }
 
-    // Modal 選擇器初始化
     function initPickers() {
       const eWrap = document.getElementById('emojiPicker');
-      eWrap.innerHTML = EMOJIS.map(e => `<button type="button" onclick="selectEmoji('${e}')" data-emoji="${e}" class="emoji-opt w-8 h-8 rounded-lg border border-slate-200 text-lg hover:bg-slate-100">${e}</button>`).join('');
+      eWrap.innerHTML = EMOJIS.map(e => `<button type="button" onclick="selectEmoji('${e}')" data-emoji="${e}" class="emoji-opt w-8 h-8 rounded-lg border border-slate-200 text-lg hover:bg-amber-50">${e}</button>`).join('');
       const cWrap = document.getElementById('colorPicker');
       cWrap.innerHTML = COLORS.map(c => `<button type="button" onclick="selectColor('${c}')" data-color="${c}" class="color-opt w-7 h-7 rounded-full border-2 border-slate-200" style="background-color:${c}"></button>`).join('');
       document.getElementById('inputCoins').addEventListener('input', (e) => {
@@ -487,7 +505,7 @@
       document.getElementById('inputEmoji').value = emoji;
       document.querySelectorAll('.emoji-opt').forEach(b => {
         b.classList.toggle('ring-2', b.dataset.emoji === emoji);
-        b.classList.toggle('ring-emerald-500', b.dataset.emoji === emoji);
+        b.classList.toggle('ring-amber-500', b.dataset.emoji === emoji);
       });
     }
 
@@ -495,7 +513,7 @@
       document.getElementById('inputColor').value = color;
       document.querySelectorAll('.color-opt').forEach(b => {
         b.classList.toggle('ring-2', b.dataset.color === color);
-        b.classList.toggle('ring-emerald-500', b.dataset.color === color);
+        b.classList.toggle('ring-amber-500', b.dataset.color === color);
       });
     }
 
@@ -526,7 +544,7 @@
       e.preventDefault();
       const btn = document.getElementById('btnSave');
       btn.disabled = true;
-      btn.textContent = '儲存中...';
+      btn.textContent = '同步中...';
 
       const id = document.getElementById('editId').value;
       const item = {
@@ -580,7 +598,6 @@
       }
     }
 
-    // 骰子隨機抽 50 名
     function openDiceModal() {
       document.getElementById('diceModal').classList.remove('hidden');
       document.getElementById('diceModal').classList.add('flex');
@@ -603,13 +620,13 @@
         return;
       }
       box.innerHTML = pool.map((m, i) => `
-        <div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+        <div class="flex items-center justify-between bg-amber-50/60 rounded-xl px-3 py-2 border border-amber-100">
           <div class="flex items-center gap-2 min-w-0">
             <span class="text-xs text-slate-400 w-5">${i + 1}.</span>
             <span>${escapeHtml(m.emoji || '🚶')}</span>
-            <span class="font-medium truncate">${escapeHtml(m.name)}</span>
+            <span class="font-semibold truncate">${escapeHtml(m.name)}</span>
           </div>
-          <span class="font-mono text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${escapeHtml(m.code)}</span>
+          <span class="font-mono text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">${escapeHtml(m.code)}</span>
         </div>
       `).join('');
     }
@@ -622,7 +639,6 @@
       });
     }
 
-    // 啟動
     initPickers();
     buildTierFilters();
     const cached = localStorage.getItem(CACHE_KEY);
