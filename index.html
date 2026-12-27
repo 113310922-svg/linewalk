@@ -134,6 +134,36 @@
             <span>🔗</span> 複製分享連結
           </button>
 
+          <!-- 常用連結 下拉選單 -->
+          <div class="relative">
+            <button id="btnLinksMenu" type="button" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs sm:text-sm transition active:scale-95 flex items-center gap-1">
+              <span>🌐</span> 常用連結 <span class="text-[10px]">▾</span>
+            </button>
+            <div id="linksDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-indigo-100 py-1.5 z-50">
+              <a href="https://sites.google.com/ms.ksvs.khc.edu.tw/line-walk/%E9%A6%96%E9%A0%81" target="_blank" rel="noopener noreferrer" class="w-full px-4 py-2.5 text-left text-xs sm:text-sm font-bold text-slate-700 hover:bg-indigo-50 flex items-center gap-2 transition">
+                <span>🚫</span> 散步趣去廣告
+              </a>
+              <a href="https://sites.google.com/ms.ksvs.khc.edu.tw/line-walk/%E4%BD%BF%E5%AE%9A%E4%BD%8D%E5%8A%9F%E8%83%BD%E6%B0%B8%E9%81%A0%E9%96%8B%E5%95%9F%E6%96%B9%E6%B3%95?authuser=0" target="_blank" rel="noopener noreferrer" class="w-full px-4 py-2.5 text-left text-xs sm:text-sm font-bold text-slate-700 hover:bg-indigo-50 flex items-center gap-2 transition">
+                <span>📍</span> 使定位功能保持開啟
+              </a>
+              <hr class="my-1 border-slate-100" />
+              <a href="https://krtc.vercel.app/" target="_blank" rel="noopener noreferrer" class="w-full px-4 py-2.5 text-left text-xs sm:text-sm font-bold text-slate-700 hover:bg-indigo-50 flex items-center gap-2 transition">
+                <span>🚇</span> 自創高捷時刻表
+              </a>
+              <a href="https://sites.google.com/ms.ksvs.khc.edu.tw/testksvs/%E5%B8%B8%E7%94%A8%E9%80%A3%E7%B5%90?authuser=2" target="_blank" rel="noopener noreferrer" class="w-full px-4 py-2.5 text-left text-xs sm:text-sm font-bold text-slate-700 hover:bg-indigo-50 flex items-center gap-2 transition">
+                <span>🚌</span> 常用交通工具時刻表
+              </a>
+              <hr class="my-1 border-slate-100" />
+              <a href="https://sites.google.com/view/anpingbirdegg/%E9%A6%96%E9%A0%81" target="_blank" rel="noopener noreferrer" class="w-full px-4 py-2.5 text-left text-xs sm:text-sm font-bold text-amber-700 hover:bg-amber-50 flex items-center gap-2 transition">
+                <span>🍳</span> 延平街阿伯煎鳥蛋
+              </a>
+            </div>
+          </div>
+
+          <a href="https://forms.gle/H7uvweWrCwDJv87Z6" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition active:scale-95 flex items-center gap-1.5">
+            <span>✉️</span> 聯絡我們
+          </a>
+
           <button id="btnToggleInfo" type="button" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs sm:text-sm transition active:scale-95 flex items-center gap-1.5">
             <span>ℹ️</span> 說明與階級
           </button>
@@ -303,10 +333,60 @@
       <p class="text-xs text-slate-500">請試試看其他名稱、散步趣代碼或調整層級篩選條件。</p>
     </section>
 
+    <!-- =========================================================
+         置底推薦／廣告專區（延平街阿伯煎鳥蛋 & 自創高捷時刻表）
+         ========================================================= -->
+    <section class="pt-4">
+      <div class="flex items-center gap-2 mb-3 px-1">
+        <span class="text-base">✨</span>
+        <h2 class="text-sm font-black text-emerald-900">站長精選推薦</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <!-- 延平街阿伯煎鳥蛋 -->
+        <a href="https://sites.google.com/view/anpingbirdegg/%E9%A6%96%E9%A0%81" target="_blank" rel="noopener noreferrer" class="group bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 border-2 border-amber-200 rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-4 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-12 h-12 rounded-2xl bg-white border border-amber-200 flex items-center justify-center text-2xl shadow-sm shrink-0 group-hover:scale-105 transition">
+              🍳
+            </div>
+            <div class="min-w-0">
+              <div class="font-black text-sm sm:text-base text-amber-950 truncate">延平街阿伯煎鳥蛋</div>
+              <p class="text-xs text-amber-800/80 mt-0.5 truncate">在地人氣必吃美味，點擊前往查看介紹！</p>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold shrink-0 group-hover:bg-amber-600 transition">
+            前往 ↗
+          </span>
+        </a>
+
+        <!-- 自創高捷時刻表 -->
+        <a href="https://krtc.vercel.app/" target="_blank" rel="noopener noreferrer" class="group bg-gradient-to-r from-sky-50 to-indigo-50 hover:from-sky-100 hover:to-indigo-100 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-4 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-12 h-12 rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-2xl shadow-sm shrink-0 group-hover:scale-105 transition">
+              🚇
+            </div>
+            <div class="min-w-0">
+              <div class="font-black text-sm sm:text-base text-slate-900 truncate">自創高捷時刻表</div>
+              <p class="text-xs text-slate-600 mt-0.5 truncate">快速查詢高雄捷運班次時刻，通勤散步超方便！</p>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold shrink-0 group-hover:bg-sky-700 transition">
+            開啟 ↗
+          </span>
+        </a>
+      </div>
+    </section>
+
   </main>
 
-  <footer class="py-6 text-center text-xs text-emerald-800/60 font-medium">
-    LINE 散步趣金幣金字塔・雲端伺服器即時同步版
+  <footer class="py-6 text-center text-xs text-emerald-800/70 font-medium space-y-1.5">
+    <div>LINE 散步趣金幣金字塔・雲端伺服器即時同步版</div>
+    <div class="flex items-center justify-center gap-3">
+      <a href="https://forms.gle/H7uvweWrCwDJv87Z6" target="_blank" rel="noopener noreferrer" class="underline hover:text-emerald-950">聯絡我們</a>
+      <span>·</span>
+      <a href="https://sites.google.com/view/anpingbirdegg/%E9%A6%96%E9%A0%81" target="_blank" rel="noopener noreferrer" class="underline hover:text-emerald-950">延平街阿伯煎鳥蛋</a>
+      <span>·</span>
+      <a href="https://krtc.vercel.app/" target="_blank" rel="noopener noreferrer" class="underline hover:text-emerald-950">自創高捷時刻表</a>
+    </div>
   </footer>
 
   <!-- =========================================================
@@ -1275,7 +1355,7 @@
       renderApp();
     });
 
-    // 複製分享連結（直接複製目前網址，大家打開都看同一份雲端名單）
+    // 複製分享連結
     document.getElementById('btnCopyShare').addEventListener('click', () => {
       const shareUrl = window.location.href.split('#')[0];
       const ok = copyToClipboard(shareUrl);
@@ -1313,13 +1393,26 @@
       showToast(`📋 已複製 ${currentDiceResults.length} 個好友 ID（逗號分隔）`);
     });
 
-    // JSON 備份選單
+    // 下拉選單：常用連結 & JSON 備份
+    const elLinksDropdown = document.getElementById('linksDropdown');
     const elJsonDropdown = document.getElementById('jsonDropdown');
+
+    document.getElementById('btnLinksMenu').addEventListener('click', e => {
+      e.stopPropagation();
+      elJsonDropdown.classList.add('hidden');
+      elLinksDropdown.classList.toggle('hidden');
+    });
+
     document.getElementById('btnJsonMenu').addEventListener('click', e => {
       e.stopPropagation();
+      elLinksDropdown.classList.add('hidden');
       elJsonDropdown.classList.toggle('hidden');
     });
-    document.addEventListener('click', () => elJsonDropdown.classList.add('hidden'));
+
+    document.addEventListener('click', () => {
+      elLinksDropdown.classList.add('hidden');
+      elJsonDropdown.classList.add('hidden');
+    });
 
     document.getElementById('btnExportJson').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(members, null, 2)], { type: 'application/json' });
