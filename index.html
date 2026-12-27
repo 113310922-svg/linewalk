@@ -2,653 +2,1396 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>LINE 散步趣金幣金字塔</title>
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            line: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              500: '#06C755',
+              600: '#05B34C',
+              700: '#048A3A',
+            },
+            coin: {
+              50: '#FFFBEB',
+              100: '#FEF3C7',
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
   <style>
+    /* 柔和綠色底色 */
     body {
-      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 30%, #f8fafc 100%);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: #E8F7EE;
+      background-image: radial-gradient(#B6E4C7 0.9px, transparent 0.9px);
+      background-size: 24px 24px;
+      -webkit-tap-highlight-color: transparent;
     }
-    .pyramid-row {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .pyramid-tier-box {
-      transition: all 0.2s ease;
-    }
-    .tier-card {
+
+    /* 卡片長按視覺回饋與防誤觸選取 */
+    .member-card {
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, opacity 0.2s ease;
     }
-    .tier-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.12);
+    .member-card.is-pressing {
+      transform: scale(0.94);
+      box-shadow: 0 0 0 3px rgba(6, 199, 85, 0.45);
     }
-    .tier-card:active {
-      transform: scale(0.95);
+
+    /* Toast 動畫 */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px) scale(0.95); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .toast-animate {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+
+    /* 骰子晃動動畫 */
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-18deg) scale(1.15); }
+      50% { transform: rotate(18deg) scale(1.1); }
+      75% { transform: rotate(-10deg) scale(1.05); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .dice-rolling {
+      animation: diceRoll 0.45s ease-in-out;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #DCFCE7; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #86EFAC; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4ADE80; }
   </style>
 </head>
-<body class="text-slate-800 min-h-screen pb-20">
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- Toast 提示 -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900/90 backdrop-blur text-white text-sm px-5 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
+  <!-- =========================================================
+       頂部導覽列 & 操作按鈕
+       ========================================================= -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-emerald-200/80 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- 品牌標題 -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-line-500 to-emerald-600 text-white flex items-center justify-center text-xl sm:text-2xl shadow-md shadow-emerald-200 shrink-0">
+              🔺
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-900">
+                LINE 散步趣金幣金字塔
+              </h1>
+              <p class="text-[11px] sm:text-xs text-slate-500 font-medium flex flex-wrap items-center gap-1.5">
+                <span id="syncStatus" class="inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> 雲端伺服器連線中...
+                </span>
+                <span>・目前共 <span id="headerTotalCount" class="font-bold text-line-600">0</span> 位成員</span>
+              </p>
+            </div>
+          </div>
+        </div>
 
-  <!-- 頂部 Hero 標題區 -->
-  <header class="pt-6 pb-4 px-4 text-center">
-    <div class="max-w-5xl mx-auto">
-      <div class="inline-flex items-center gap-2 bg-white/80 backdrop-blur border border-amber-200 px-3.5 py-1 rounded-full text-xs font-medium text-amber-800 shadow-sm mb-3">
-        <span id="syncStatus" class="inline-flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> 雲端連線中...
-        </span>
-        <span class="text-amber-300">|</span>
-        <span id="totalCount">載入中</span>
-      </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-amber-950 tracking-tight">
-        🔺 LINE 散步趣金幣金字塔
-      </h1>
-      <p class="text-xs sm:text-sm text-amber-800/80 mt-1.5">
-        大家都能即時看到同一份名單 · 短按複製代碼 · 長按修改金幣
-      </p>
+        <!-- 功能操作按鈕群 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnOpenAdd" type="button" class="px-3.5 py-2 rounded-xl bg-line-500 hover:bg-line-600 text-white font-bold text-xs sm:text-sm shadow-sm shadow-emerald-200 transition active:scale-95 flex items-center gap-1.5">
+            <span>➕</span> 加入金字塔
+          </button>
 
-      <!-- 主要操作按鈕列 -->
-      <div class="flex flex-wrap items-center justify-center gap-2.5 mt-4">
-        <button onclick="openModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm px-5 py-2.5 rounded-full shadow-md hover:shadow-lg transition">
-          ➕ 加入金字塔
-        </button>
-        <button onclick="openDiceModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-4 py-2.5 rounded-full shadow-md transition">
-          🎲 隨機抽 50 名
-        </button>
-        <button onclick="copyShareLink()" class="bg-white hover:bg-amber-50 text-amber-900 border border-amber-200 font-semibold text-sm px-4 py-2.5 rounded-full shadow-sm transition">
-          🔗 複製分享連結
-        </button>
-        <button onclick="fetchData(true)" class="bg-white hover:bg-amber-50 text-slate-700 border border-slate-200 font-semibold text-sm px-3.5 py-2.5 rounded-full shadow-sm transition">
-          🔄 同步最新
-        </button>
+          <button id="btnOpenDice" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-sm shadow-amber-200 transition active:scale-95 flex items-center gap-1.5">
+            <span>🎲</span> 骰子隨機抽 50 名
+          </button>
+
+          <button id="btnSyncNow" type="button" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs sm:text-sm transition active:scale-95 flex items-center gap-1.5">
+            <span>🔄</span> 同步最新
+          </button>
+
+          <button id="btnCopyShare" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5">
+            <span>🔗</span> 複製分享連結
+          </button>
+
+          <button id="btnToggleInfo" type="button" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs sm:text-sm transition active:scale-95 flex items-center gap-1.5">
+            <span>ℹ️</span> 說明與階級
+          </button>
+
+          <!-- 匯出 / 匯入 JSON 下拉選單 -->
+          <div class="relative">
+            <button id="btnJsonMenu" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition active:scale-95 flex items-center gap-1">
+              <span>💾</span> 備份 <span class="text-[10px]">▾</span>
+            </button>
+            <div id="jsonDropdown" class="hidden absolute right-0 mt-2 w-44 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50">
+              <button id="btnExportJson" type="button" class="w-full px-4 py-2 text-left text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <span>📤</span> 匯出 JSON 備份
+              </button>
+              <button id="btnImportJsonTrigger" type="button" class="w-full px-4 py-2 text-left text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                <span>📥</span> 匯入 JSON 還原
+              </button>
+              <hr class="my-1 border-slate-100" />
+              <button id="btnOpenClearConfirm" type="button" class="w-full px-4 py-2 text-left text-xs sm:text-sm font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+                <span>🗑️</span> 清空本地快取
+              </button>
+            </div>
+            <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 space-y-4">
+  <!-- =========================================================
+       主內容區
+       ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
-    <!-- 可收合說明區 -->
-    <section class="bg-white/90 backdrop-blur rounded-2xl border border-amber-200/80 shadow-sm overflow-hidden">
-      <button onclick="toggleInfo()" class="w-full px-5 py-3 flex items-center justify-between text-left hover:bg-amber-50/50 transition">
-        <span class="font-bold text-sm text-amber-950">📖 功能說明、10 層金字塔與操作教學</span>
-        <span id="infoArrow" class="text-amber-600 text-xs transition-transform">▼</span>
-      </button>
-      <div id="infoContent" class="hidden px-5 pb-5 pt-2 border-t border-amber-100 text-sm text-slate-600 space-y-3">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-950 space-y-1">
-          <p>本Line散步趣金字塔網頁提供更快速的加好友和查詢他日好友金幣數量，因為有人希望加高的有人喜歡低的這個金字塔可以讓你更好的了解</p>
-          <p class="font-semibold">本網站不做任何蒐集利用等其他用途請放心使用，並提供正確的資訊</p>
+    <!-- 可收合的說明與 10 層金字塔階級卡片 -->
+    <section id="infoSection" class="bg-white rounded-3xl border border-emerald-200/80 shadow-sm overflow-hidden transition-all">
+      <div id="infoHeaderBar" class="px-5 py-3.5 bg-gradient-to-r from-emerald-50 via-white to-amber-50 flex items-center justify-between cursor-pointer select-none border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📢</span>
+          <h2 class="text-sm sm:text-base font-black text-slate-800">功能說明・操作方式・10 層金字塔階級</h2>
         </div>
+        <button id="btnCollapseIcon" type="button" class="text-xs font-bold text-slate-500 bg-white px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">
+          收合 ▲
+        </button>
+      </div>
+
+      <div id="infoBody" class="p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 功能說明 -->
+          <div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-4">
+            <h3 class="text-xs font-black text-line-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <span>💡</span> 功能說明
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              本Line散步趣金字塔網頁提供更快速的加好友和查詢他日好友金幣數量，因為有人希望加高的有人喜歡低的這個金字塔可以讓你更好的了解。本網站不做任何蒐集利用等其他用途請放心使用，並提供正確的資訊。
+            </p>
+          </div>
+
+          <!-- 操作說明 -->
+          <div class="rounded-2xl bg-amber-50/70 border border-amber-100 p-4">
+            <h3 class="text-xs font-black text-amber-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <span>👆</span> 操作說明
+            </h3>
+            <ul class="text-xs sm:text-sm text-slate-700 space-y-1.5 leading-relaxed">
+              <li>• <strong>短按成員卡片</strong>：可直接複製好友的「散步趣代碼」。</li>
+              <li>• <strong>長按成員卡片</strong>（約 0.5 秒）：可修改平均金幣數量與個人資料，也可點擊卡片上的 ✏️ 按鈕編輯。</li>
+              <li>• <strong>即時雲端同步</strong>：所有資料皆自動同步至雲端伺服器，大家打開網頁看到的都是同一份最新名單。</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 10 層金字塔說明表 -->
         <div>
-          <h3 class="font-bold text-slate-800 mb-2">🏆 金字塔說明（共 10 層）：</h3>
-          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm">
-            <li>第 10 層（頂端）：250,001 以上 — 👑 王者 / 傳說</li>
-            <li>第 9 層：120,001 ～ 250,000 — ✨ 宗師</li>
-            <li>第 8 層：60,001 ～ 120,000 — 💎 鑽石</li>
-            <li>第 7 層：30,001 ～ 60,000 — 💠 翡翠（多數玩家主力區）</li>
-            <li>第 6 層：15,001 ～ 30,000 — ⚪ 白金（多數玩家主力區）</li>
-            <li>第 5 層：7,501 ～ 15,000 — 🟡 黃金（多數玩家主力區）</li>
-            <li>第 4 層：3,001 ～ 7,500 — ⚪ 白銀</li>
-            <li>第 3 層：1,501 ～ 3,000 — 🟤 青銅</li>
-            <li>第 2 層：501 ～ 1,500 — ⚙️ 黑鐵</li>
-            <li>第 1 層（底層）：500 含以下 — 🌱 見習 / 新手</li>
-          </ul>
-        </div>
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-900 text-xs sm:text-sm">
-          <strong>💡 操作說明：</strong>短按可直接複製好友代碼，長按（或點擊右上角 ✏️）可修改平均金幣數量。
+          <h3 class="text-xs font-black text-slate-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+            <span>🏔️</span> 金字塔說明（共 10 層）
+          </h3>
+          <div id="tierGuideGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            <!-- 由 JS 動態產生 10 層說明卡片 -->
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 搜尋、檢視切換與篩選列 -->
-    <section class="bg-white/90 backdrop-blur rounded-2xl border border-amber-200/80 p-4 shadow-sm space-y-3">
-      <div class="flex flex-col sm:flex-row gap-3">
+    <!-- 置頂搜尋欄 & 檢視模式切換 -->
+    <section class="bg-white rounded-3xl p-4 sm:p-5 border border-emerald-200/80 shadow-sm space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center gap-3">
+        <!-- 搜尋欄 -->
         <div class="relative flex-1">
-          <input id="searchInput" type="text" placeholder="搜尋名稱或散步趣代碼（金幣有變可直接搜尋修改）..." oninput="render()" class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition" />
-          <span class="absolute left-3.5 top-2.5 text-slate-400 text-sm">🔍</span>
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="輸入「名稱」或「散步趣代碼」快速搜尋／修改金幣..."
+            class="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-line-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm transition"
+          />
+          <button id="btnClearSearch" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs flex items-center justify-center">
+            ✕
+          </button>
         </div>
-        <div class="inline-flex bg-amber-100/70 p-1 rounded-xl self-start sm:self-auto">
-          <button id="btnViewPyramid" onclick="setView('pyramid')" class="px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-amber-950 shadow-sm transition">🔺 金字塔</button>
-          <button id="btnViewList" onclick="setView('list')" class="px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg text-amber-800/70 hover:text-amber-950 transition">📋 清單</button>
+
+        <!-- 檢視切換分頁 -->
+        <div class="flex bg-emerald-50 p-1 rounded-2xl shrink-0 border border-emerald-100">
+          <button id="tabPyramid" type="button" class="flex-1 md:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-900 shadow-sm">
+            🔺 金字塔檢視
+          </button>
+          <button id="tabList" type="button" class="flex-1 md:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700">
+            📋 清單檢視
+          </button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-100">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="tierFilters"></div>
-        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer whitespace-nowrap ml-auto">
-          <input type="checkbox" id="hideFullToggle" onchange="render()" class="rounded text-amber-500 focus:ring-amber-400" />
-          隱藏已達好友上限
-        </label>
+      <!-- 清單檢視專屬篩選器 -->
+      <div id="listFiltersBar" class="hidden pt-3 border-t border-slate-100 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-500">層級篩選：</span>
+            <button id="btnFilterAllTiers" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white transition">
+              全部顯示
+            </button>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition">
+            <input id="chkHideFull" type="checkbox" class="rounded accent-line-500 w-4 h-4" />
+            <span>隱藏已達好友上限</span>
+          </label>
+        </div>
+        <div id="tierFilterChips" class="flex flex-wrap gap-1.5">
+          <!-- 由 JS 動態產生 10 層多選篩選按鈕 -->
+        </div>
       </div>
     </section>
 
-    <!-- 金字塔 / 清單顯示區 -->
-    <div id="mainContainer" class="pt-2">
-      <div class="text-center py-16 text-amber-700/60 text-sm">載入雲端金字塔資料中...</div>
-    </div>
+    <!-- =========================================================
+         檢視一：🔺 金字塔檢視
+         ========================================================= -->
+    <section id="pyramidView" class="space-y-4">
+      <div id="pyramidContainer" class="flex flex-col items-center gap-3.5">
+        <!-- 由 JS 動態產生第 10 層 → 第 1 層 -->
+      </div>
+    </section>
+
+    <!-- =========================================================
+         檢視二：📋 清單檢視
+         ========================================================= -->
+    <section id="listView" class="hidden space-y-4">
+      <div id="listContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <!-- 由 JS 動態產生 -->
+      </div>
+    </section>
+
+    <!-- 友善空狀態（當完全沒有成員時顯示） -->
+    <section id="globalEmptyState" class="hidden bg-white rounded-3xl border-2 border-dashed border-emerald-200 p-10 sm:p-14 text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-3xl bg-emerald-50 text-line-600 flex items-center justify-center text-3xl">
+        🌱
+      </div>
+      <h3 class="text-lg sm:text-xl font-black text-slate-800 mb-2">目前金字塔還沒有任何成員</h3>
+      <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">
+        點擊下方按鈕成為第一位加入的人吧！資料會自動同步到雲端伺服器，所有人打開網頁都能即時看到。
+      </p>
+      <button id="btnEmptyAdd" type="button" class="px-6 py-3 rounded-2xl bg-line-500 hover:bg-line-600 text-white font-black text-sm shadow-lg shadow-emerald-200 transition active:scale-95">
+        ➕ 新增第一位成員
+      </button>
+    </section>
+
+    <!-- 搜尋無結果狀態 -->
+    <section id="noSearchMatchState" class="hidden bg-white rounded-3xl border border-emerald-200 p-10 text-center">
+      <div class="text-4xl mb-2">🔎</div>
+      <h3 class="text-base font-bold text-slate-700 mb-1">找不到符合條件的成員</h3>
+      <p class="text-xs text-slate-500">請試試看其他名稱、散步趣代碼或調整層級篩選條件。</p>
+    </section>
+
   </main>
 
-  <!-- 新增 / 編輯 Modal -->
-  <div id="memberModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto border border-amber-100">
-      <div class="flex items-center justify-between mb-4">
-        <h2 id="modalTitle" class="text-xl font-extrabold text-amber-950">加入金字塔</h2>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+  <footer class="py-6 text-center text-xs text-emerald-800/60 font-medium">
+    LINE 散步趣金幣金字塔・雲端伺服器即時同步版
+  </footer>
+
+  <!-- =========================================================
+       Modal 1：新增 / 編輯成員視窗
+       ========================================================= -->
+  <div id="memberModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/70">
+        <h3 id="memberModalTitle" class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+          <span>➕</span> 加入金字塔
+        </h3>
+        <button id="btnCloseMemberModal" type="button" class="w-8 h-8 rounded-full bg-white hover:bg-slate-200 border border-slate-200 text-slate-500 flex items-center justify-center text-sm transition">
+          ✕
+        </button>
       </div>
 
-      <form id="memberForm" onsubmit="saveMember(event)" class="space-y-3.5 text-sm">
-        <input type="hidden" id="editId" />
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">名稱 <span class="text-rose-500">*</span></label>
-          <input id="inputName" required type="text" placeholder="請輸入你的 LINE 暱稱或名稱" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">散步趣代碼 <span class="text-rose-500">*</span></label>
-          <input id="inputCode" required type="text" placeholder="例如：ABC12345" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">每週平均金幣數 <span class="text-rose-500">*</span></label>
-          <input id="inputCoins" required type="number" min="0" placeholder="例如：18000" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
-          <p id="tierPreview" class="text-xs font-medium text-amber-700 mt-1"></p>
-        </div>
-        <label class="flex items-center gap-2 cursor-pointer py-1">
-          <input id="inputIsFull" type="checkbox" class="rounded text-rose-500 focus:ring-rose-400 w-4 h-4" />
-          <span class="font-semibold text-slate-700">已達好友上限</span>
-        </label>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">備註（選填）</label>
-          <input id="inputNote" type="text" placeholder="例如：常態上線、歡迎互加" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1.5">選擇代表 Emoji</label>
-          <div id="emojiPicker" class="flex flex-wrap gap-1.5"></div>
-          <input type="hidden" id="inputEmoji" value="🚶" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1.5">選擇卡片顏色</label>
-          <div id="colorPicker" class="flex flex-wrap gap-2"></div>
-          <input type="hidden" id="inputColor" value="#fef3c7" />
+      <!-- Form Body -->
+      <form id="memberForm" class="p-6 space-y-4 overflow-y-auto flex-1">
+        <input type="hidden" id="fieldId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="fieldName" class="block text-xs font-bold text-slate-700 mb-1">名稱 <span class="text-rose-500">*</span></label>
+            <input id="fieldName" type="text" required maxlength="24" placeholder="例：散步小達人" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-line-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm" />
+          </div>
+          <div>
+            <label for="fieldCode" class="block text-xs font-bold text-slate-700 mb-1">散步趣代碼 <span class="text-rose-500">*</span></label>
+            <input id="fieldCode" type="text" required maxlength="32" placeholder="例：abcd1234" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-line-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm font-mono" />
+          </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-4 border-t border-slate-100">
-          <button type="button" id="btnDelete" onclick="deleteMember()" class="hidden px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-semibold transition">
-            🗑️ 刪除
-          </button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition">取消</button>
-            <button type="submit" id="btnSave" class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow-md transition">儲存並同步</button>
+        <div>
+          <label for="fieldCoins" class="block text-xs font-bold text-slate-700 mb-1">每週平均金幣數 <span class="text-rose-500">*</span></label>
+          <input id="fieldCoins" type="number" required min="0" step="1" placeholder="例：18000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none text-sm font-bold" />
+          <!-- 即時階級預覽 -->
+          <div id="liveTierPreview" class="mt-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-600 flex items-center gap-2">
+            <span>🏔️</span> 輸入金幣數後將即時顯示對應層級
           </div>
+        </div>
+
+        <!-- 是否已達好友上限 Toggle -->
+        <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+          <div>
+            <div class="text-xs font-bold text-slate-800">是否已達好友上限</div>
+            <div id="friendFullHint" class="text-[11px] text-line-600 font-semibold">未滿，可加好友</div>
+          </div>
+          <div class="relative inline-flex items-center">
+            <input id="fieldIsFull" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-line-500 rounded-full peer peer-checked:bg-rose-500 transition-colors"></div>
+            <div class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5 shadow-sm"></div>
+          </div>
+        </label>
+
+        <!-- 備註 -->
+        <div>
+          <label for="fieldNote" class="block text-xs font-bold text-slate-700 mb-1">備註 <span class="text-slate-400 font-normal">(選填)</span></label>
+          <input id="fieldNote" type="text" maxlength="60" placeholder="例：希望互加高金幣、每天都會散步" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-line-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm" />
+        </div>
+
+        <!-- 代表 Emoji 選擇器 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">選擇代表 Emoji</label>
+          <div id="emojiPicker" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- 卡片顏色選擇器 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">選擇卡片顏色</label>
+          <div id="colorPicker" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Footer Buttons -->
+        <div class="pt-2 flex items-center gap-2">
+          <button id="btnDeleteMember" type="button" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm transition">
+            刪除
+          </button>
+          <button type="submit" id="btnSubmitMember" class="flex-1 py-2.5 rounded-xl bg-line-500 hover:bg-line-600 text-white font-black text-sm shadow-md shadow-emerald-200 transition active:scale-[0.99]">
+            確認加入並同步
+          </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- 骰子隨機抽 50 名 Modal -->
-  <div id="diceModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[85vh] flex flex-col border border-indigo-100">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-xl font-extrabold text-slate-900">🎲 隨機抽 50 名好友</h2>
-        <button onclick="closeDiceModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+  <!-- =========================================================
+       Modal 2：🎲 骰子隨機抽 50 名
+       ========================================================= -->
+  <div id="diceModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/70">
+        <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+          <span id="diceIcon" class="inline-block text-xl">🎲</span> 骰子隨機抽 50 名
+        </h3>
+        <button id="btnCloseDiceModal" type="button" class="w-8 h-8 rounded-full bg-white hover:bg-slate-200 border border-slate-200 text-slate-500 flex items-center justify-center text-sm transition">
+          ✕
+        </button>
       </div>
-      <div class="flex items-center justify-between gap-2 mb-3 text-sm">
-        <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer">
-          <input type="checkbox" id="diceOnlyOpen" checked onchange="rollDice()" class="rounded text-indigo-600" />
-          僅限未滿好友
+
+      <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white">
+        <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-bold text-slate-700">
+          <input id="chkDiceExcludeFull" type="checkbox" checked class="w-4 h-4 rounded accent-amber-500" />
+          <span>排除「已達好友上限」的人</span>
         </label>
-        <div class="flex gap-2">
-          <button onclick="rollDice()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold">🔄 重抽</button>
-          <button onclick="copyDiceIds()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm">📋 複製全部 ID</button>
+
+        <div class="flex items-center gap-2">
+          <button id="btnReroll" type="button" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs sm:text-sm transition active:scale-95 flex items-center gap-1.5">
+            <span>🔄</span> 重新骰一次
+          </button>
         </div>
       </div>
-      <div id="diceResults" class="overflow-y-auto flex-1 space-y-1.5 pr-1 text-sm"></div>
+
+      <!-- 抽出名單列表 -->
+      <div class="p-5 overflow-y-auto flex-1 space-y-3 bg-slate-50/60">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+          <span id="diceResultSummary">尚未抽選</span>
+          <span class="text-slate-400">不限層級與類型隨機抽出</span>
+        </div>
+        <div id="diceResultList" class="space-y-2">
+          <!-- 由 JS 動態產生 -->
+        </div>
+      </div>
+
+      <!-- 一鍵複製全部好友 ID -->
+      <div class="p-4 border-t border-slate-100 bg-white flex flex-col sm:flex-row gap-2">
+        <button id="btnCopyAllIdsNewline" type="button" class="flex-1 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow-md shadow-amber-200 transition active:scale-[0.99] flex items-center justify-center gap-2">
+          <span>📋</span> 一鍵複製全部好友 ID（換行分隔）
+        </button>
+        <button id="btnCopyAllIdsComma" type="button" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition active:scale-[0.99]">
+          逗號分隔複製
+        </button>
+      </div>
     </div>
   </div>
 
-  <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwhY-iHYFVPast9droJZoqNe0F3eFR2I54WK20BrpQxZSqOf3n8LvI8zArv4_Mc0DBl/exec';
-    const CACHE_KEY = 'walkfun_pyramid_cache_v1';
+  <!-- =========================================================
+       Modal 3：清空本地快取確認
+       ========================================================= -->
+  <div id="clearConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center border border-rose-100">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-3xl">
+        🗑️
+      </div>
+      <h3 class="text-lg font-black text-slate-800 mb-1">確定要清空本地快取嗎？</h3>
+      <p class="text-xs sm:text-sm text-slate-500 mb-5">此操作只會清除這台裝置的暫存，不會刪除雲端伺服器上的資料。重新點擊「同步最新」即可載回。</p>
+      <div class="flex gap-2">
+        <button id="btnCancelClear" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          取消
+        </button>
+        <button id="btnConfirmClear" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow transition">
+          確定清空
+        </button>
+      </div>
+    </div>
+  </div>
 
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden max-w-[90vw] px-5 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-2xl text-center"></div>
+
+  <script>
+    // =========================================================
+    // 雲端伺服器 API 設定
+    // =========================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwhY-iHYFVPast9droJZoqNe0F3eFR2I54WK20BrpQxZSqOf3n8LvI8zArv4_Mc0DBl/exec';
+    const STORAGE_KEY = 'line_sanbu_pyramid_cloud_v2';
+
+    // =========================================================
+    // 10 層金字塔階級定義（頂端第 10 層 → 底層第 1 層）
+    // =========================================================
     const TIERS = [
-      { level: 10, name: '王者 / 傳說', icon: '👑', min: 250001, max: Infinity, range: '250,001+', width: 'sm:w-[34%]', bg: 'bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-400' },
-      { level: 9,  name: '宗師',        icon: '✨', min: 120001, max: 250000,   range: '120,001–250,000', width: 'sm:w-[42%]', bg: 'bg-gradient-to-r from-purple-100 to-fuchsia-100 border-purple-300' },
-      { level: 8,  name: '鑽石',        icon: '💎', min: 60001,  max: 120000,   range: '60,001–120,000',  width: 'sm:w-[50%]', bg: 'bg-gradient-to-r from-sky-100 to-cyan-100 border-sky-300' },
-      { level: 7,  name: '翡翠',        icon: '💠', min: 30001,  max: 60000,    range: '30,001–60,000',   width: 'sm:w-[58%]', bg: 'bg-gradient-to-r from-emerald-100 to-teal-100 border-emerald-300' },
-      { level: 6,  name: '白金',        icon: '⚪', min: 15001,  max: 30000,    range: '15,001–30,000',   width: 'sm:w-[66%]', bg: 'bg-gradient-to-r from-teal-50 to-slate-100 border-teal-200' },
-      { level: 5,  name: '黃金',        icon: '🟡', min: 7501,   max: 15000,    range: '7,501–15,000',    width: 'sm:w-[74%]', bg: 'bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-300' },
-      { level: 4,  name: '白銀',        icon: '⚪', min: 3001,   max: 7500,     range: '3,001–7,500',     width: 'sm:w-[81%]', bg: 'bg-slate-100/90 border-slate-300' },
-      { level: 3,  name: '青銅',        icon: '🟤', min: 1501,   max: 3000,     range: '1,501–3,000',     width: 'sm:w-[88%]', bg: 'bg-orange-50 border-orange-200' },
-      { level: 2,  name: '黑鐵',        icon: '⚙️', min: 501,    max: 1500,     range: '501–1,500',       width: 'sm:w-[94%]', bg: 'bg-zinc-100 border-zinc-300' },
-      { level: 1,  name: '見習 / 新手', icon: '🌱', min: 0,      max: 500,      range: '500 以下',        width: 'sm:w-full',  bg: 'bg-lime-50 border-lime-300' },
+      { level: 10, min: 250001, max: Infinity, icon: '👑', name: '王者 / 傳說', rangeText: '250,001 以上', note: '', badgeBg: 'bg-amber-100 text-amber-800 border-amber-300', barColor: 'from-amber-400 via-yellow-300 to-amber-400', widthClass: 'w-full lg:w-[42%]' },
+      { level: 9,  min: 120001, max: 250000,   icon: '✨', name: '宗師',        rangeText: '120,001 ～ 250,000', note: '', badgeBg: 'bg-violet-100 text-violet-800 border-violet-300', barColor: 'from-violet-300 via-purple-200 to-violet-300', widthClass: 'w-full lg:w-[49%]' },
+      { level: 8,  min: 60001,  max: 120000,   icon: '💎', name: '鑽石',        rangeText: '60,001 ～ 120,000', note: '', badgeBg: 'bg-sky-100 text-sky-800 border-sky-300', barColor: 'from-sky-300 via-cyan-200 to-sky-300', widthClass: 'w-full lg:w-[56%]' },
+      { level: 7,  min: 30001,  max: 60000,    icon: '💠', name: '翡翠',        rangeText: '30,001 ～ 60,000', note: '多數玩家主力區', badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300', barColor: 'from-emerald-300 via-teal-200 to-emerald-300', widthClass: 'w-full lg:w-[63%]' },
+      { level: 6,  min: 15001,  max: 30000,    icon: '⚪', name: '白金',        rangeText: '15,001 ～ 30,000', note: '多數玩家主力區', badgeBg: 'bg-slate-200 text-slate-800 border-slate-300', barColor: 'from-slate-200 via-zinc-100 to-slate-200', widthClass: 'w-full lg:w-[70%]' },
+      { level: 5,  min: 7501,   max: 15000,    icon: '🟡', name: '黃金',        rangeText: '7,501 ～ 15,000', note: '多數玩家主力區', badgeBg: 'bg-yellow-100 text-yellow-800 border-yellow-300', barColor: 'from-yellow-200 via-amber-100 to-yellow-200', widthClass: 'w-full lg:w-[77%]' },
+      { level: 4,  min: 3001,   max: 7500,     icon: '⚪', name: '白銀',        rangeText: '3,001 ～ 7,500', note: '', badgeBg: 'bg-gray-100 text-gray-700 border-gray-300', barColor: 'from-gray-200 via-slate-100 to-gray-200', widthClass: 'w-full lg:w-[83%]' },
+      { level: 3,  min: 1501,   max: 3000,     icon: '🟤', name: '青銅',        rangeText: '1,501 ～ 3,000', note: '', badgeBg: 'bg-orange-100 text-orange-800 border-orange-300', barColor: 'from-orange-200 via-amber-100 to-orange-200', widthClass: 'w-full lg:w-[89%]' },
+      { level: 2,  min: 501,    max: 1500,     icon: '⚙️', name: '黑鐵',        rangeText: '501 ～ 1,500', note: '', badgeBg: 'bg-zinc-200 text-zinc-700 border-zinc-300', barColor: 'from-zinc-300 via-stone-200 to-zinc-300', widthClass: 'w-full lg:w-[95%]' },
+      { level: 1,  min: 0,      max: 500,      icon: '🌱', name: '見習 / 新手', rangeText: '500 含以下', note: '', badgeBg: 'bg-lime-100 text-lime-800 border-lime-300', barColor: 'from-lime-200 via-green-100 to-lime-200', widthClass: 'w-full' },
     ];
 
-    const EMOJIS = ['🚶', '🏃', '👟', '🔥', '👑', '💎', '🌟', '🐱', '🐶', '🦊', '🐼', '🐸', '🍀', '🎯', '🚀', '☕'];
-    const COLORS = ['#fef3c7', '#e0f2fe', '#dcfce7', '#fce7f3', '#ede9fe', '#ffedd5', '#f1f5f9', '#ffffff'];
+    const EMOJI_OPTIONS = ['🚶', '🏃', '👟', '🐕', '🐱', '🦊', '🐻', '🐼', '🌻', '🍀', '☀️', '🔥', '⭐', '💎', '🥤', '🌈', '🎯', '🚀'];
 
+    const COLOR_OPTIONS = [
+      { id: 'white',   bg: '#FFFFFF', border: '#CBD5E1', text: '#1E293B', label: '純淨白' },
+      { id: 'emerald', bg: '#ECFDF5', border: '#10B981', text: '#065F46', label: '森林綠' },
+      { id: 'amber',   bg: '#FFFBEB', border: '#F59E0B', text: '#92400E', label: '暖陽黃' },
+      { id: 'sky',     bg: '#F0F9FF', border: '#0EA5E9', text: '#075985', label: '晴空藍' },
+      { id: 'rose',    bg: '#FFF1F2', border: '#F43F5E', text: '#9F1239', label: '櫻花粉' },
+      { id: 'violet',  bg: '#F5F3FF', border: '#8B5CF6', text: '#5B21B6', label: '薰衣紫' },
+      { id: 'orange',  bg: '#FFF7ED', border: '#F97316', text: '#9A3412', label: '活力橘' },
+    ];
+
+    // =========================================================
+    // 應用程式狀態
+    // =========================================================
     let members = [];
-    let currentView = 'pyramid';
-    let selectedLevels = new Set();
-    let diceList = [];
+    let currentView = 'pyramid'; // 'pyramid' | 'list'
+    let searchQuery = '';
+    let selectedTierFilters = new Set();
+    let hideFullInList = false;
+    let selectedEmoji = EMOJI_OPTIONS[0];
+    let selectedColor = COLOR_OPTIONS[0].id;
+    let currentDiceResults = [];
+    let toastTimer = null;
 
-    function getTier(coins) {
-      const c = Number(coins) || 0;
-      return TIERS.find(t => c >= t.min && c <= t.max) || TIERS[TIERS.length - 1];
+    // =========================================================
+    // 工具函式
+    // =========================================================
+    function getTierByCoins(coins) {
+      const val = Number(coins) || 0;
+      for (const tier of TIERS) {
+        if (val >= tier.min && val <= tier.max) return tier;
+      }
+      return TIERS[TIERS.length - 1];
+    }
+
+    function getColorCfg(id) {
+      return COLOR_OPTIONS.find(c => c.id === id) || COLOR_OPTIONS[0];
+    }
+
+    function formatCoins(n) {
+      return Number(n || 0).toLocaleString('zh-TW');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.classList.remove('opacity-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+      el.classList.remove('hidden', 'toast-animate');
+      void el.offsetWidth;
+      el.classList.add('toast-animate');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
     function setSyncStatus(state, text) {
-      const dot = state === 'ok' ? 'bg-emerald-500' : state === 'loading' ? 'bg-amber-400 animate-pulse' : 'bg-rose-500';
+      const dot = state === 'ok'
+        ? 'bg-emerald-500'
+        : state === 'loading'
+        ? 'bg-amber-400 animate-pulse'
+        : 'bg-rose-500';
       document.getElementById('syncStatus').innerHTML = `<span class="w-2 h-2 rounded-full ${dot}"></span> ${text}`;
     }
 
-    async function fetchData(showMsg = false) {
-      setSyncStatus('loading', '雲端同步中...');
+    function copyToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+      } catch (e) {
+        console.error('localStorage save failed:', e);
+      }
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            members = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('localStorage load failed:', e);
+      }
+      members = [];
+    }
+
+    // =========================================================
+    // 雲端伺服器 API 讀寫
+    // =========================================================
+    async function fetchCloudData(showMsg = false) {
+      setSyncStatus('loading', '雲端伺服器同步中...');
       try {
         const res = await fetch(API_URL);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        members = Array.isArray(data) ? data : [];
-        localStorage.setItem(CACHE_KEY, JSON.stringify(members));
-        setSyncStatus('ok', '已與雲端同步');
-        render();
-        if (showMsg) showToast('✅ 已重新整理最新名單');
+        if (Array.isArray(data)) {
+          members = data.map((x, idx) => ({
+            id: String(x.id || `m_${Date.now()}_${idx}`),
+            name: String(x.name || '').slice(0, 24),
+            code: String(x.code || '').slice(0, 32),
+            coins: Math.max(0, Number(x.coins) || 0),
+            isFull: x.isFull === true || x.isFull === 'true' || x.isFull === 'TRUE',
+            note: String(x.note || '').slice(0, 60),
+            emoji: String(x.emoji || '🚶'),
+            color: String(x.color || 'white'),
+          }));
+          saveLocalCache();
+          renderApp();
+        }
+        setSyncStatus('ok', '已與雲端伺服器同步');
+        if (showMsg) showToast('✅ 已同步雲端伺服器最新名單');
       } catch (err) {
-        console.error(err);
-        setSyncStatus('error', '同步失敗（顯示快取）');
-        if (showMsg) showToast('⚠️ 連線失敗，請稍後再試');
+        console.error('Cloud fetch error:', err);
+        setSyncStatus('error', '雲端連線失敗（顯示快取）');
+        if (showMsg) showToast('⚠️ 雲端伺服器連線失敗，請稍後再試');
       }
     }
 
-    async function postAction(action, data) {
-      setSyncStatus('loading', '寫入雲端中...');
+    async function postCloudAction(action, data) {
+      setSyncStatus('loading', '寫入雲端伺服器...');
       const res = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action, data })
       });
       const result = await res.json();
-      if (result.status !== 'ok') throw new Error(result.message || '寫入失敗');
-      setSyncStatus('ok', '已與雲端同步');
-    }
-
-    function toggleInfo() {
-      const content = document.getElementById('infoContent');
-      const arrow = document.getElementById('infoArrow');
-      const isHidden = content.classList.toggle('hidden');
-      arrow.style.transform = isHidden ? '' : 'rotate(180deg)';
-    }
-
-    function copyShareLink() {
-      navigator.clipboard.writeText(window.location.href).then(() => {
-        showToast('🔗 已複製分享連結');
-      }).catch(() => showToast('⚠️ 複製失敗，請手動複製網址'));
-    }
-
-    function setView(view) {
-      currentView = view;
-      const p = document.getElementById('btnViewPyramid');
-      const l = document.getElementById('btnViewList');
-      if (view === 'pyramid') {
-        p.className = 'px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-amber-950 shadow-sm transition';
-        l.className = 'px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg text-amber-800/70 hover:text-amber-950 transition';
-      } else {
-        l.className = 'px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-white text-amber-950 shadow-sm transition';
-        p.className = 'px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg text-amber-800/70 hover:text-amber-950 transition';
+      if (result.status !== 'ok') {
+        throw new Error(result.message || '寫入失敗');
       }
-      render();
+      setSyncStatus('ok', '已與雲端伺服器同步');
     }
 
-    function buildTierFilters() {
-      const wrap = document.getElementById('tierFilters');
-      wrap.innerHTML = `<button onclick="clearTierFilters()" class="px-3 py-1 rounded-full text-xs font-bold border whitespace-nowrap transition ${selectedLevels.size === 0 ? 'bg-amber-900 text-white border-amber-900' : 'bg-white text-slate-600 border-slate-300'}">全部</button>` +
-        TIERS.map(t => {
-          const active = selectedLevels.has(t.level);
-          return `<button onclick="toggleTierFilter(${t.level})" class="px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap transition ${active ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-300 hover:bg-amber-50'}">L${t.level} ${t.icon}</button>`;
-        }).join('');
-    }
+    // =========================================================
+    // 綁定成員卡片「短按複製代碼 / 長按 500ms 編輯」手勢
+    // =========================================================
+    function attachCardGestures(cardEl, member) {
+      let pressTimer = null;
+      let longPressed = false;
+      let startX = 0;
+      let startY = 0;
 
-    function toggleTierFilter(level) {
-      if (selectedLevels.has(level)) selectedLevels.delete(level);
-      else selectedLevels.add(level);
-      buildTierFilters();
-      render();
-    }
-
-    function clearTierFilters() {
-      selectedLevels.clear();
-      buildTierFilters();
-      render();
-    }
-
-    function getFilteredMembers() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const hideFull = document.getElementById('hideFullToggle').checked;
-      return members.filter(m => {
-        if (hideFull && m.isFull) return false;
-        const tier = getTier(m.coins);
-        if (selectedLevels.size > 0 && !selectedLevels.has(tier.level)) return false;
-        if (q) {
-          const hay = `${m.name || ''} ${m.code || ''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+      const cancelPress = () => {
+        if (pressTimer) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
         }
-        return true;
-      }).sort((a, b) => Number(b.coins) - Number(a.coins));
-    }
+        cardEl.classList.remove('is-pressing');
+      };
 
-    let pressTimer = null;
-    let didLongPress = false;
-
-    function attachCardEvents(el, member) {
-      const start = (e) => {
-        if (e.target.closest('.edit-btn')) return;
-        didLongPress = false;
+      const startPress = (x, y) => {
+        longPressed = false;
+        startX = x;
+        startY = y;
+        cardEl.classList.add('is-pressing');
         pressTimer = setTimeout(() => {
-          didLongPress = true;
-          openModal(member);
+          longPressed = true;
+          cardEl.classList.remove('is-pressing');
+          if (navigator.vibrate) {
+            try { navigator.vibrate(40); } catch (e) {}
+          }
+          openMemberModal(member);
         }, 500);
       };
-      const cancel = () => clearTimeout(pressTimer);
-      const click = (e) => {
-        if (e.target.closest('.edit-btn')) return;
-        if (didLongPress) {
-          didLongPress = false;
+
+      cardEl.addEventListener('touchstart', e => {
+        if (e.target.closest('.btn-edit-trigger')) return;
+        const touch = e.touches[0];
+        startPress(touch.clientX, touch.clientY);
+      }, { passive: true });
+
+      cardEl.addEventListener('touchmove', e => {
+        const touch = e.touches[0];
+        if (Math.abs(touch.clientX - startX) > 10 || Math.abs(touch.clientY - startY) > 10) {
+          cancelPress();
+        }
+      }, { passive: true });
+
+      cardEl.addEventListener('touchend', e => {
+        if (e.target.closest('.btn-edit-trigger')) return;
+        const wasTimerActive = Boolean(pressTimer);
+        cancelPress();
+        if (longPressed) {
+          e.preventDefault();
           return;
         }
-        navigator.clipboard.writeText(member.code).then(() => {
-          showToast(`📋 已複製代碼：${member.code}`);
-        });
-      };
-
-      el.addEventListener('mousedown', start);
-      el.addEventListener('touchstart', start, { passive: true });
-      el.addEventListener('mouseup', cancel);
-      el.addEventListener('mouseleave', cancel);
-      el.addEventListener('touchend', cancel);
-      el.addEventListener('touchmove', cancel);
-      el.addEventListener('click', click);
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-    }
-
-    function render() {
-      const list = getFilteredMembers();
-      document.getElementById('totalCount').textContent = `共 ${members.length} 人`;
-      const container = document.getElementById('mainContainer');
-      container.innerHTML = '';
-
-      if (list.length === 0) {
-        container.innerHTML = `<div class="bg-white/80 rounded-2xl border-2 border-dashed border-amber-200 py-14 text-center text-amber-800/60 text-sm">
-          目前沒有符合條件的成員<br/>點擊上方「➕ 加入金字塔」成為第一位吧！
-        </div>`;
-        return;
-      }
-
-      if (currentView === 'pyramid') {
-        const tiersToShow = selectedLevels.size > 0 ? TIERS.filter(t => selectedLevels.has(t.level)) : TIERS;
-        tiersToShow.forEach(tier => {
-          const group = list.filter(m => getTier(m.coins).level === tier.level);
-          const row = document.createElement('div');
-          row.className = 'pyramid-row';
-
-          const box = document.createElement('div');
-          box.className = `pyramid-tier-box w-full ${selectedLevels.size === 0 ? tier.width : 'w-full'} rounded-2xl border-2 p-3 shadow-sm ${tier.bg}`;
-          box.innerHTML = `
-            <div class="flex items-center justify-between gap-2 mb-2 px-1">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-base">${tier.icon}</span>
-                <span class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">L${tier.level} ${tier.name}</span>
-                <span class="text-[11px] text-slate-600/80 hidden sm:inline">(${tier.range})</span>
-              </div>
-              <span class="text-[11px] font-bold bg-white/70 text-slate-700 px-2 py-0.5 rounded-full shrink-0">${group.length} 人</span>
-            </div>
-          `;
-
-          if (group.length === 0) {
-            box.innerHTML += `<p class="text-xs text-slate-500/60 text-center py-1.5">尚無成員</p>`;
-          } else {
-            const grid = document.createElement('div');
-            grid.className = 'flex flex-wrap justify-center gap-2';
-            group.forEach(m => {
-              const card = document.createElement('div');
-              card.className = 'tier-card relative rounded-xl border border-black/10 px-3 py-2 min-w-[128px] max-w-[175px] cursor-pointer shadow-sm';
-              card.style.backgroundColor = m.color || '#fef3c7';
-              card.innerHTML = `
-                <button class="edit-btn absolute top-1 right-1 text-[11px] opacity-50 hover:opacity-100 p-0.5" title="編輯">✏️</button>
-                <div class="flex items-center gap-1 pr-4">
-                  <span class="text-base">${escapeHtml(m.emoji || '🚶')}</span>
-                  <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(m.name)}</span>
-                </div>
-                <div class="text-[11px] text-slate-700/80 font-mono truncate mt-0.5">${escapeHtml(m.code)}</div>
-                <div class="flex items-center justify-between mt-1 gap-1">
-                  <span class="text-xs font-extrabold text-amber-800">🪙 ${Number(m.coins).toLocaleString()}</span>
-                  ${m.isFull ? '<span class="text-[10px] bg-rose-500 text-white px-1.5 rounded-full font-bold">滿</span>' : ''}
-                </div>
-                ${m.note ? `<div class="text-[10px] text-slate-600 mt-0.5 truncate" title="${escapeHtml(m.note)}">${escapeHtml(m.note)}</div>` : ''}
-              `;
-              card.querySelector('.edit-btn').addEventListener('click', (e) => {
-                e.stopPropagation();
-                openModal(m);
-              });
-              attachCardEvents(card, m);
-              grid.appendChild(card);
-            });
-            box.appendChild(grid);
-          }
-          row.appendChild(box);
-          container.appendChild(row);
-        });
-      } else {
-        const wrap = document.createElement('div');
-        wrap.className = 'bg-white rounded-2xl border border-amber-200 overflow-hidden shadow-sm divide-y divide-amber-100';
-        list.forEach(m => {
-          const tier = getTier(m.coins);
-          const row = document.createElement('div');
-          row.className = 'tier-card flex items-center justify-between gap-3 px-4 py-3 hover:bg-amber-50/50 cursor-pointer';
-          row.innerHTML = `
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-10 h-10 rounded-full flex items-center justify-center text-lg border border-black/10 shrink-0 shadow-sm" style="background-color:${m.color || '#fef3c7'}">${escapeHtml(m.emoji || '🚶')}</span>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(m.name)}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">L${tier.level} ${tier.icon}</span>
-                  ${m.isFull ? '<span class="text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-bold">好友已滿</span>' : ''}
-                </div>
-                <div class="text-xs text-slate-500 font-mono mt-0.5">${escapeHtml(m.code)} ${m.note ? `· ${escapeHtml(m.note)}` : ''}</div>
-              </div>
-            </div>
-            <div class="flex items-center gap-3 shrink-0">
-              <span class="text-sm font-extrabold text-amber-700">🪙 ${Number(m.coins).toLocaleString()}</span>
-              <button class="edit-btn text-slate-400 hover:text-slate-700 p-1" title="編輯">✏️</button>
-            </div>
-          `;
-          row.querySelector('.edit-btn').addEventListener('click', (e) => {
-            e.stopPropagation();
-            openModal(m);
-          });
-          attachCardEvents(row, m);
-          wrap.appendChild(row);
-        });
-        container.appendChild(wrap);
-      }
-    }
-
-    function initPickers() {
-      const eWrap = document.getElementById('emojiPicker');
-      eWrap.innerHTML = EMOJIS.map(e => `<button type="button" onclick="selectEmoji('${e}')" data-emoji="${e}" class="emoji-opt w-8 h-8 rounded-lg border border-slate-200 text-lg hover:bg-amber-50">${e}</button>`).join('');
-      const cWrap = document.getElementById('colorPicker');
-      cWrap.innerHTML = COLORS.map(c => `<button type="button" onclick="selectColor('${c}')" data-color="${c}" class="color-opt w-7 h-7 rounded-full border-2 border-slate-200" style="background-color:${c}"></button>`).join('');
-      document.getElementById('inputCoins').addEventListener('input', (e) => {
-        const t = getTier(e.target.value);
-        document.getElementById('tierPreview').textContent = e.target.value ? `所屬層級：第 ${t.level} 層 ${t.icon} ${t.name}` : '';
-      });
-    }
-
-    function selectEmoji(emoji) {
-      document.getElementById('inputEmoji').value = emoji;
-      document.querySelectorAll('.emoji-opt').forEach(b => {
-        b.classList.toggle('ring-2', b.dataset.emoji === emoji);
-        b.classList.toggle('ring-amber-500', b.dataset.emoji === emoji);
-      });
-    }
-
-    function selectColor(color) {
-      document.getElementById('inputColor').value = color;
-      document.querySelectorAll('.color-opt').forEach(b => {
-        b.classList.toggle('ring-2', b.dataset.color === color);
-        b.classList.toggle('ring-amber-500', b.dataset.color === color);
-      });
-    }
-
-    function openModal(member = null) {
-      document.getElementById('memberModal').classList.remove('hidden');
-      document.getElementById('memberModal').classList.add('flex');
-      const isEdit = !!member;
-      document.getElementById('modalTitle').textContent = isEdit ? '修改成員資料' : '加入金字塔';
-      document.getElementById('btnDelete').classList.toggle('hidden', !isEdit);
-      document.getElementById('editId').value = isEdit ? member.id : '';
-      document.getElementById('inputName').value = isEdit ? member.name : '';
-      document.getElementById('inputCode').value = isEdit ? member.code : '';
-      document.getElementById('inputCoins').value = isEdit ? member.coins : '';
-      document.getElementById('inputIsFull').checked = isEdit ? !!member.isFull : false;
-      document.getElementById('inputNote').value = isEdit ? (member.note || '') : '';
-      selectEmoji(isEdit ? (member.emoji || '🚶') : '🚶');
-      selectColor(isEdit ? (member.color || '#fef3c7') : '#fef3c7');
-      const t = isEdit ? getTier(member.coins) : null;
-      document.getElementById('tierPreview').textContent = t ? `所屬層級：第 ${t.level} 層 ${t.icon} ${t.name}` : '';
-    }
-
-    function closeModal() {
-      document.getElementById('memberModal').classList.add('hidden');
-      document.getElementById('memberModal').classList.remove('flex');
-    }
-
-    async function saveMember(e) {
-      e.preventDefault();
-      const btn = document.getElementById('btnSave');
-      btn.disabled = true;
-      btn.textContent = '同步中...';
-
-      const id = document.getElementById('editId').value;
-      const item = {
-        id: id || ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
-        name: document.getElementById('inputName').value.trim(),
-        code: document.getElementById('inputCode').value.trim(),
-        coins: Number(document.getElementById('inputCoins').value) || 0,
-        isFull: document.getElementById('inputIsFull').checked,
-        note: document.getElementById('inputNote').value.trim(),
-        emoji: document.getElementById('inputEmoji').value,
-        color: document.getElementById('inputColor').value
-      };
-
-      try {
-        if (id) {
-          await postAction('update', item);
-          const idx = members.findIndex(m => String(m.id) === String(id));
-          if (idx > -1) members[idx] = item;
-          showToast('✅ 已更新並同步至雲端');
-        } else {
-          await postAction('add', item);
-          members.push(item);
-          showToast('✅ 已加入金字塔並同步');
+        if (wasTimerActive) {
+          e.preventDefault();
+          copyToClipboard(member.code);
+          showToast(`已複製 散步趣代碼：${member.code}`);
         }
-        localStorage.setItem(CACHE_KEY, JSON.stringify(members));
-        render();
-        closeModal();
-      } catch (err) {
-        console.error(err);
-        showToast('⚠️ 寫入失敗，請檢查網路或稍後再試');
-        setSyncStatus('error', '寫入失敗');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '儲存並同步';
-      }
+      });
+
+      cardEl.addEventListener('touchcancel', cancelPress);
+
+      cardEl.addEventListener('mousedown', e => {
+        if (e.button !== 0 || e.target.closest('.btn-edit-trigger')) return;
+        startPress(e.clientX, e.clientY);
+      });
+
+      cardEl.addEventListener('mousemove', e => {
+        if (!pressTimer) return;
+        if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+          cancelPress();
+        }
+      });
+
+      cardEl.addEventListener('mouseup', e => {
+        if (e.button !== 0 || e.target.closest('.btn-edit-trigger')) return;
+        const wasTimerActive = Boolean(pressTimer);
+        cancelPress();
+        if (!longPressed && wasTimerActive) {
+          copyToClipboard(member.code);
+          showToast(`已複製 散步趣代碼：${member.code}`);
+        }
+      });
+
+      cardEl.addEventListener('mouseleave', cancelPress);
+      cardEl.addEventListener('contextmenu', e => e.preventDefault());
     }
 
-    async function deleteMember() {
-      const id = document.getElementById('editId').value;
-      if (!id || !confirm('確定要刪除這位成員嗎？')) return;
-      try {
-        await postAction('delete', { id });
-        members = members.filter(m => String(m.id) !== String(id));
-        localStorage.setItem(CACHE_KEY, JSON.stringify(members));
-        render();
-        closeModal();
-        showToast('🗑️ 已從雲端刪除');
-      } catch (err) {
-        console.error(err);
-        showToast('⚠️ 刪除失敗，請稍後再試');
-      }
-    }
+    // 建立單張成員卡片 DOM
+    function createMemberCard(member, compact = false) {
+      const color = getColorCfg(member.color);
+      const tier = getTierByCoins(member.coins);
 
-    function openDiceModal() {
-      document.getElementById('diceModal').classList.remove('hidden');
-      document.getElementById('diceModal').classList.add('flex');
-      rollDice();
-    }
+      const card = document.createElement('div');
+      card.style.backgroundColor = color.bg;
+      card.style.borderColor = color.border;
+      card.className = `member-card relative rounded-2xl border-2 cursor-pointer shadow-sm hover:shadow-md ${
+        compact ? 'p-2.5 w-[148px] sm:w-[162px]' : 'p-4 w-full'
+      } ${member.isFull ? 'opacity-85' : ''}`;
 
-    function closeDiceModal() {
-      document.getElementById('diceModal').classList.add('hidden');
-      document.getElementById('diceModal').classList.remove('flex');
-    }
+      const badgeHtml = member.isFull
+        ? `<span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-black shrink-0">已滿</span>`
+        : `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-line-700 text-[10px] font-black shrink-0">可加</span>`;
 
-    function rollDice() {
-      const onlyOpen = document.getElementById('diceOnlyOpen').checked;
-      let pool = members.filter(m => !onlyOpen || !m.isFull);
-      pool = [...pool].sort(() => Math.random() - 0.5).slice(0, 50);
-      diceList = pool;
-      const box = document.getElementById('diceResults');
-      if (pool.length === 0) {
-        box.innerHTML = `<p class="text-center text-slate-400 py-8">目前沒有符合條件的成員可抽</p>`;
-        return;
-      }
-      box.innerHTML = pool.map((m, i) => `
-        <div class="flex items-center justify-between bg-amber-50/60 rounded-xl px-3 py-2 border border-amber-100">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-xs text-slate-400 w-5">${i + 1}.</span>
-            <span>${escapeHtml(m.emoji || '🚶')}</span>
-            <span class="font-semibold truncate">${escapeHtml(m.name)}</span>
+      card.innerHTML = `
+        <button type="button" title="編輯成員" class="btn-edit-trigger absolute top-2 right-2 w-6 h-6 rounded-full bg-white/85 hover:bg-white border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-[11px] shadow-sm transition z-10">
+          ✏️
+        </button>
+
+        <div class="flex items-start gap-2.5 pr-5">
+          <div class="${compact ? 'text-2xl' : 'text-3xl'} leading-none shrink-0">${escapeHtml(member.emoji)}</div>
+          <div class="min-w-0 flex-1">
+            <div style="color:${color.text}" class="font-black ${compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} truncate" title="${escapeHtml(member.name)}">
+              ${escapeHtml(member.name)}
+            </div>
+            <div class="flex items-center gap-1 mt-0.5">
+              <span class="font-mono text-[10px] sm:text-[11px] text-slate-600 bg-white/75 px-1.5 py-0.5 rounded border border-black/5 truncate">
+                ${escapeHtml(member.code)}
+              </span>
+            </div>
           </div>
-          <span class="font-mono text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">${escapeHtml(m.code)}</span>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-between gap-1">
+          <div class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-black text-amber-700 bg-white/80 px-2 py-0.5 rounded-full shadow-sm">
+            <span>🪙</span><span>${formatCoins(member.coins)}</span>
+          </div>
+          ${badgeHtml}
+        </div>
+
+        ${!compact ? `
+          <div class="mt-2 flex items-center gap-1.5 text-[11px] font-bold">
+            <span class="px-2 py-0.5 rounded-full border ${tier.badgeBg}">${tier.icon} 第 ${tier.level} 層・${tier.name}</span>
+          </div>
+        ` : ''}
+
+        ${member.note ? `
+          <p class="mt-2 text-[10px] sm:text-[11px] text-slate-600 bg-white/60 rounded-lg px-2 py-1 truncate" title="${escapeHtml(member.note)}">
+            ${escapeHtml(member.note)}
+          </p>
+        ` : ''}
+      `;
+
+      card.querySelector('.btn-edit-trigger').addEventListener('click', e => {
+        e.stopPropagation();
+        openMemberModal(member);
+      });
+
+      attachCardGestures(card, member);
+      return card;
+    }
+
+    // =========================================================
+    // 渲染靜態說明區與篩選按鈕
+    // =========================================================
+    function renderTierGuide() {
+      const grid = document.getElementById('tierGuideGrid');
+      grid.innerHTML = TIERS.map(t => `
+        <div class="rounded-xl border p-2.5 ${t.badgeBg} flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-black">第 ${t.level} 層${t.level === 10 ? '（頂端）' : t.level === 1 ? '（底層）' : ''}</span>
+            <span class="text-base">${t.icon}</span>
+          </div>
+          <div class="font-black text-sm mt-0.5">${t.name}</div>
+          <div class="text-[11px] font-bold opacity-85 mt-0.5">${t.rangeText}</div>
+          ${t.note ? `<div class="text-[10px] font-bold mt-1 opacity-75">(${t.note})</div>` : ''}
         </div>
       `).join('');
     }
 
-    function copyDiceIds() {
-      if (diceList.length === 0) return;
-      const text = diceList.map(m => m.code).join('\n');
-      navigator.clipboard.writeText(text).then(() => {
-        showToast(`📋 已複製 ${diceList.length} 位好友 ID`);
+    function renderTierFilterChips() {
+      const container = document.getElementById('tierFilterChips');
+      container.innerHTML = '';
+      TIERS.forEach(t => {
+        const active = selectedTierFilters.has(t.level);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+          active
+            ? 'bg-line-500 text-white border-line-600 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+        }`;
+        btn.textContent = `${t.icon} 第${t.level}層`;
+        btn.addEventListener('click', () => {
+          if (selectedTierFilters.has(t.level)) {
+            selectedTierFilters.delete(t.level);
+          } else {
+            selectedTierFilters.add(t.level);
+          }
+          updateFilterAllButton();
+          renderTierFilterChips();
+          renderApp();
+        });
+        container.appendChild(btn);
       });
     }
 
-    initPickers();
-    buildTierFilters();
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) {
-      try {
-        members = JSON.parse(cached);
-        render();
-      } catch {}
+    function updateFilterAllButton() {
+      const btn = document.getElementById('btnFilterAllTiers');
+      const isAll = selectedTierFilters.size === 0;
+      btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+        isAll ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+      }`;
     }
-    fetchData();
+
+    // =========================================================
+    // 主渲染流程
+    // =========================================================
+    function renderApp() {
+      document.getElementById('headerTotalCount').textContent = members.length;
+
+      const globalEmpty = document.getElementById('globalEmptyState');
+      const noSearch = document.getElementById('noSearchMatchState');
+      const pyramidView = document.getElementById('pyramidView');
+      const listView = document.getElementById('listView');
+
+      if (members.length === 0) {
+        globalEmpty.classList.remove('hidden');
+        noSearch.classList.add('hidden');
+        pyramidView.classList.add('hidden');
+        listView.classList.add('hidden');
+        return;
+      }
+
+      globalEmpty.classList.add('hidden');
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = members
+        .filter(m => {
+          if (q && !m.name.toLowerCase().includes(q) && !m.code.toLowerCase().includes(q)) return false;
+          if (currentView === 'list') {
+            if (hideFullInList && m.isFull) return false;
+            if (selectedTierFilters.size > 0 && !selectedTierFilters.has(getTierByCoins(m.coins).level)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.coins - a.coins);
+
+      if (filtered.length === 0) {
+        noSearch.classList.remove('hidden');
+        pyramidView.classList.add('hidden');
+        listView.classList.add('hidden');
+        return;
+      }
+
+      noSearch.classList.add('hidden');
+
+      if (currentView === 'pyramid') {
+        pyramidView.classList.remove('hidden');
+        listView.classList.add('hidden');
+        renderPyramid(filtered);
+      } else {
+        pyramidView.classList.add('hidden');
+        listView.classList.remove('hidden');
+        renderList(filtered);
+      }
+    }
+
+    function renderPyramid(filteredMembers) {
+      const container = document.getElementById('pyramidContainer');
+      container.innerHTML = '';
+
+      const grouped = new Map();
+      TIERS.forEach(t => grouped.set(t.level, []));
+      filteredMembers.forEach(m => {
+        const tier = getTierByCoins(m.coins);
+        grouped.get(tier.level).push(m);
+      });
+
+      TIERS.forEach(tier => {
+        const tierMembers = grouped.get(tier.level) || [];
+        const hasQuery = searchQuery.trim().length > 0;
+        if (hasQuery && tierMembers.length === 0) return;
+
+        const block = document.createElement('div');
+        block.className = `${tier.widthClass} rounded-3xl border border-emerald-200/80 bg-white shadow-sm overflow-hidden transition-all`;
+
+        const header = document.createElement('div');
+        header.className = `px-4 py-2.5 bg-gradient-to-r ${tier.barColor} flex flex-wrap items-center justify-between gap-2 border-b border-black/5`;
+        header.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-lg">${tier.icon}</span>
+            <span class="text-xs sm:text-sm font-black text-slate-900">
+              第 ${tier.level} 層・${tier.name}
+            </span>
+            <span class="hidden sm:inline text-[11px] font-bold text-slate-700/80">(${tier.rangeText})</span>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-white/85 text-slate-800 text-[11px] font-black shadow-sm">
+            ${tierMembers.length} 人
+          </span>
+        `;
+        block.appendChild(header);
+
+        const body = document.createElement('div');
+        if (tierMembers.length === 0) {
+          body.className = 'px-4 py-2.5 text-center text-[11px] font-bold text-slate-400 bg-slate-50/40';
+          body.textContent = `${tier.rangeText}・目前尚無成員`;
+        } else {
+          body.className = 'p-3 sm:p-4 flex flex-wrap justify-center gap-2.5 sm:gap-3 bg-slate-50/30';
+          tierMembers.forEach(m => body.appendChild(createMemberCard(m, true)));
+        }
+        block.appendChild(body);
+        container.appendChild(block);
+      });
+    }
+
+    function renderList(filteredMembers) {
+      const container = document.getElementById('listContainer');
+      container.innerHTML = '';
+      filteredMembers.forEach(m => container.appendChild(createMemberCard(m, false)));
+    }
+
+    // =========================================================
+    // 新增 / 編輯 Modal 邏輯
+    // =========================================================
+    const elMemberModal = document.getElementById('memberModal');
+    const elFieldId = document.getElementById('fieldId');
+    const elFieldName = document.getElementById('fieldName');
+    const elFieldCode = document.getElementById('fieldCode');
+    const elFieldCoins = document.getElementById('fieldCoins');
+    const elFieldIsFull = document.getElementById('fieldIsFull');
+    const elFieldNote = document.getElementById('fieldNote');
+    const elLiveTierPreview = document.getElementById('liveTierPreview');
+    const elFriendFullHint = document.getElementById('friendFullHint');
+    const elBtnDelete = document.getElementById('btnDeleteMember');
+
+    function updateLiveTierPreview() {
+      const val = elFieldCoins.value;
+      if (val === '' || Number.isNaN(Number(val))) {
+        elLiveTierPreview.className = 'mt-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-500 flex items-center gap-2';
+        elLiveTierPreview.innerHTML = '<span>🏔️</span> 輸入金幣數後將即時顯示對應層級';
+        return;
+      }
+      const tier = getTierByCoins(Number(val));
+      elLiveTierPreview.className = `mt-2 px-3 py-2 rounded-xl border text-xs font-black flex items-center gap-2 ${tier.badgeBg}`;
+      elLiveTierPreview.innerHTML = `<span>${tier.icon}</span> 將被分到：第 ${tier.level} 層・${tier.name}（${tier.rangeText}）`;
+    }
+
+    function renderModalPickers() {
+      const emojiBox = document.getElementById('emojiPicker');
+      emojiBox.innerHTML = '';
+      EMOJI_OPTIONS.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = emoji;
+        btn.className = `w-9 h-9 rounded-xl text-lg flex items-center justify-center transition ${
+          emoji === selectedEmoji
+            ? 'bg-amber-100 ring-2 ring-amber-500 scale-110 shadow-sm'
+            : 'bg-slate-50 hover:bg-slate-100 border border-slate-200'
+        }`;
+        btn.addEventListener('click', () => {
+          selectedEmoji = emoji;
+          renderModalPickers();
+        });
+        emojiBox.appendChild(btn);
+      });
+
+      const colorBox = document.getElementById('colorPicker');
+      colorBox.innerHTML = '';
+      COLOR_OPTIONS.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = c.label;
+        btn.style.backgroundColor = c.bg;
+        btn.style.borderColor = c.border;
+        btn.className = `w-8 h-8 rounded-full border-2 transition ${
+          c.id === selectedColor ? 'ring-2 ring-offset-2 ring-slate-800 scale-110' : 'hover:scale-105'
+        }`;
+        btn.addEventListener('click', () => {
+          selectedColor = c.id;
+          renderModalPickers();
+        });
+        colorBox.appendChild(btn);
+      });
+    }
+
+    function openMemberModal(member = null) {
+      if (member) {
+        document.getElementById('memberModalTitle').innerHTML = '<span>✏️</span> 編輯成員資料';
+        document.getElementById('btnSubmitMember').textContent = '儲存並同步';
+        elFieldId.value = member.id;
+        elFieldName.value = member.name;
+        elFieldCode.value = member.code;
+        elFieldCoins.value = member.coins;
+        elFieldIsFull.checked = member.isFull;
+        elFieldNote.value = member.note || '';
+        selectedEmoji = member.emoji || EMOJI_OPTIONS[0];
+        selectedColor = member.color || COLOR_OPTIONS[0].id;
+        elBtnDelete.classList.remove('hidden');
+      } else {
+        document.getElementById('memberModalTitle').innerHTML = '<span>➕</span> 加入金字塔';
+        document.getElementById('btnSubmitMember').textContent = '確認加入並同步';
+        elFieldId.value = '';
+        elFieldName.value = '';
+        elFieldCode.value = '';
+        elFieldCoins.value = '';
+        elFieldIsFull.checked = false;
+        elFieldNote.value = '';
+        selectedEmoji = EMOJI_OPTIONS[0];
+        selectedColor = COLOR_OPTIONS[0].id;
+        elBtnDelete.classList.add('hidden');
+      }
+      elFriendFullHint.textContent = elFieldIsFull.checked ? '已達上限' : '未滿，可加好友';
+      elFriendFullHint.className = elFieldIsFull.checked ? 'text-[11px] text-rose-600 font-semibold' : 'text-[11px] text-line-600 font-semibold';
+      updateLiveTierPreview();
+      renderModalPickers();
+      elMemberModal.classList.remove('hidden');
+      elMemberModal.classList.add('flex');
+    }
+
+    function closeMemberModal() {
+      elMemberModal.classList.add('hidden');
+      elMemberModal.classList.remove('flex');
+    }
+
+    // =========================================================
+    // 🎲 骰子隨機抽 50 名邏輯
+    // =========================================================
+    function rollDice() {
+      const icon = document.getElementById('diceIcon');
+      icon.classList.remove('dice-rolling');
+      void icon.offsetWidth;
+      icon.classList.add('dice-rolling');
+
+      const excludeFull = document.getElementById('chkDiceExcludeFull').checked;
+      const pool = members.filter(m => !excludeFull || !m.isFull);
+
+      const shuffled = [...pool];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      currentDiceResults = shuffled.slice(0, 50);
+
+      const summary = document.getElementById('diceResultSummary');
+      const listEl = document.getElementById('diceResultList');
+      listEl.innerHTML = '';
+
+      if (pool.length === 0) {
+        summary.textContent = '目前沒有符合條件的成員可抽';
+        listEl.innerHTML = '<div class="text-center py-8 text-xs text-slate-400">請先新增成員，或取消勾選「排除已達好友上限」。</div>';
+        return;
+      }
+
+      summary.textContent = `符合條件 ${pool.length} 人，已隨機抽出 ${currentDiceResults.length} 名`;
+
+      currentDiceResults.forEach((m, idx) => {
+        const tier = getTierByCoins(m.coins);
+        const row = document.createElement('div');
+        row.className = 'bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-2 shadow-sm';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="text-xl shrink-0">${escapeHtml(m.emoji)}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(m.name)}</div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="font-mono font-bold text-slate-600">${escapeHtml(m.code)}</span>
+                <span class="text-amber-700 font-bold">🪙 ${formatCoins(m.coins)}</span>
+                <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${tier.badgeBg}">${tier.icon} 第${tier.level}層</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn-copy-single px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 transition">
+            複製 ID
+          </button>
+        `;
+        row.querySelector('.btn-copy-single').addEventListener('click', () => {
+          copyToClipboard(m.code);
+          showToast(`已複製 ${m.name} 的代碼：${m.code}`);
+        });
+        listEl.appendChild(row);
+      });
+    }
+
+    // =========================================================
+    // 事件監聽綁定
+    // =========================================================
+    const elInfoBody = document.getElementById('infoBody');
+    const elCollapseIcon = document.getElementById('btnCollapseIcon');
+    function toggleInfoSection() {
+      const isHidden = elInfoBody.classList.toggle('hidden');
+      elCollapseIcon.textContent = isHidden ? '展開 ▼' : '收合 ▲';
+    }
+    document.getElementById('infoHeaderBar').addEventListener('click', toggleInfoSection);
+    document.getElementById('btnToggleInfo').addEventListener('click', () => {
+      if (elInfoBody.classList.contains('hidden')) toggleInfoSection();
+      document.getElementById('infoSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    document.getElementById('btnOpenAdd').addEventListener('click', () => openMemberModal(null));
+    document.getElementById('btnEmptyAdd').addEventListener('click', () => openMemberModal(null));
+    document.getElementById('btnCloseMemberModal').addEventListener('click', closeMemberModal);
+    elMemberModal.addEventListener('click', e => { if (e.target === elMemberModal) closeMemberModal(); });
+
+    document.getElementById('btnSyncNow').addEventListener('click', () => fetchCloudData(true));
+
+    elFieldCoins.addEventListener('input', updateLiveTierPreview);
+    elFieldIsFull.addEventListener('change', () => {
+      elFriendFullHint.textContent = elFieldIsFull.checked ? '已達上限' : '未滿，可加好友';
+      elFriendFullHint.className = elFieldIsFull.checked ? 'text-[11px] text-rose-600 font-semibold' : 'text-[11px] text-line-600 font-semibold';
+    });
+
+    // 送出表單（新增或編輯並同步雲端伺服器）
+    document.getElementById('memberForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('btnSubmitMember');
+      const originalText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = '同步雲端伺服器中...';
+
+      const id = elFieldId.value;
+      const payload = {
+        id: id || `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: elFieldName.value.trim(),
+        code: elFieldCode.value.trim(),
+        coins: Math.max(0, Number(elFieldCoins.value) || 0),
+        isFull: elFieldIsFull.checked,
+        note: elFieldNote.value.trim(),
+        emoji: selectedEmoji,
+        color: selectedColor,
+      };
+      if (!payload.name || !payload.code) {
+        showToast('⚠️ 請填寫名稱與散步趣代碼');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+        return;
+      }
+
+      try {
+        if (id) {
+          await postCloudAction('update', payload);
+          const idx = members.findIndex(m => m.id === id);
+          if (idx !== -1) members[idx] = payload;
+          showToast(`✅ 已更新「${payload.name}」並同步雲端`);
+        } else {
+          await postCloudAction('add', payload);
+          members.push(payload);
+          const tier = getTierByCoins(payload.coins);
+          showToast(`🎉 已將「${payload.name}」加入第 ${tier.level} 層！`);
+        }
+        saveLocalCache();
+        renderApp();
+        closeMemberModal();
+      } catch (err) {
+        console.error(err);
+        showToast('⚠️ 寫入雲端伺服器失敗，請稍後再試');
+        setSyncStatus('error', '寫入失敗');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+    });
+
+    // 刪除成員（同步雲端伺服器）
+    elBtnDelete.addEventListener('click', async () => {
+      const id = elFieldId.value;
+      const target = members.find(m => m.id === id);
+      if (!id || !target) return;
+      if (!confirm(`確定要從雲端伺服器刪除「${target.name}」嗎？`)) return;
+
+      elBtnDelete.disabled = true;
+      elBtnDelete.textContent = '刪除中...';
+      try {
+        await postCloudAction('delete', { id });
+        members = members.filter(m => m.id !== id);
+        saveLocalCache();
+        renderApp();
+        closeMemberModal();
+        showToast(`🗑️ 已刪除「${target.name}」`);
+      } catch (err) {
+        console.error(err);
+        showToast('⚠️ 刪除失敗，請稍後再試');
+        setSyncStatus('error', '刪除失敗');
+      } finally {
+        elBtnDelete.disabled = false;
+        elBtnDelete.textContent = '刪除';
+      }
+    });
+
+    // 檢視分頁切換
+    const elTabPyramid = document.getElementById('tabPyramid');
+    const elTabList = document.getElementById('tabList');
+    const elListFiltersBar = document.getElementById('listFiltersBar');
+
+    elTabPyramid.addEventListener('click', () => {
+      currentView = 'pyramid';
+      elTabPyramid.className = 'flex-1 md:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-900 shadow-sm';
+      elTabList.className = 'flex-1 md:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700';
+      elListFiltersBar.classList.add('hidden');
+      renderApp();
+    });
+
+    elTabList.addEventListener('click', () => {
+      currentView = 'list';
+      elTabList.className = 'flex-1 md:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-900 shadow-sm';
+      elTabPyramid.className = 'flex-1 md:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700';
+      elListFiltersBar.classList.remove('hidden');
+      renderApp();
+    });
+
+    // 清單篩選控制
+    document.getElementById('btnFilterAllTiers').addEventListener('click', () => {
+      selectedTierFilters.clear();
+      updateFilterAllButton();
+      renderTierFilterChips();
+      renderApp();
+    });
+    document.getElementById('chkHideFull').addEventListener('change', e => {
+      hideFullInList = e.target.checked;
+      renderApp();
+    });
+
+    // 搜尋欄
+    const elSearchInput = document.getElementById('searchInput');
+    const elBtnClearSearch = document.getElementById('btnClearSearch');
+    elSearchInput.addEventListener('input', e => {
+      searchQuery = e.target.value;
+      elBtnClearSearch.classList.toggle('hidden', searchQuery.length === 0);
+      renderApp();
+    });
+    elBtnClearSearch.addEventListener('click', () => {
+      searchQuery = '';
+      elSearchInput.value = '';
+      elBtnClearSearch.classList.add('hidden');
+      renderApp();
+    });
+
+    // 複製分享連結（直接複製目前網址，大家打開都看同一份雲端名單）
+    document.getElementById('btnCopyShare').addEventListener('click', () => {
+      const shareUrl = window.location.href.split('#')[0];
+      const ok = copyToClipboard(shareUrl);
+      showToast(ok ? '🔗 已複製分享連結到剪貼簿！' : '🔗 請直接複製網址列分享');
+    });
+
+    // 骰子 Modal
+    const elDiceModal = document.getElementById('diceModal');
+    document.getElementById('btnOpenDice').addEventListener('click', () => {
+      elDiceModal.classList.remove('hidden');
+      elDiceModal.classList.add('flex');
+      rollDice();
+    });
+    document.getElementById('btnCloseDiceModal').addEventListener('click', () => {
+      elDiceModal.classList.add('hidden');
+      elDiceModal.classList.remove('flex');
+    });
+    elDiceModal.addEventListener('click', e => {
+      if (e.target === elDiceModal) {
+        elDiceModal.classList.add('hidden');
+        elDiceModal.classList.remove('flex');
+      }
+    });
+    document.getElementById('btnReroll').addEventListener('click', rollDice);
+    document.getElementById('chkDiceExcludeFull').addEventListener('change', rollDice);
+
+    document.getElementById('btnCopyAllIdsNewline').addEventListener('click', () => {
+      if (currentDiceResults.length === 0) return showToast('⚠️ 目前沒有可複製的 ID');
+      copyToClipboard(currentDiceResults.map(m => m.code).join('\n'));
+      showToast(`📋 已複製 ${currentDiceResults.length} 個好友 ID（換行分隔）`);
+    });
+    document.getElementById('btnCopyAllIdsComma').addEventListener('click', () => {
+      if (currentDiceResults.length === 0) return showToast('⚠️ 目前沒有可複製的 ID');
+      copyToClipboard(currentDiceResults.map(m => m.code).join(', '));
+      showToast(`📋 已複製 ${currentDiceResults.length} 個好友 ID（逗號分隔）`);
+    });
+
+    // JSON 備份選單
+    const elJsonDropdown = document.getElementById('jsonDropdown');
+    document.getElementById('btnJsonMenu').addEventListener('click', e => {
+      e.stopPropagation();
+      elJsonDropdown.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => elJsonDropdown.classList.add('hidden'));
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(members, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LINE散步趣金幣金字塔_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('📤 已匯出 JSON 備份檔');
+    });
+
+    const elFileImport = document.getElementById('fileImportJson');
+    document.getElementById('btnImportJsonTrigger').addEventListener('click', () => elFileImport.click());
+    elFileImport.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          members = parsed.map((x, idx) => ({
+            id: String(x.id || `imp_${Date.now()}_${idx}`),
+            name: String(x.name || '未命名').slice(0, 24),
+            code: String(x.code || '').slice(0, 32),
+            coins: Math.max(0, Number(x.coins) || 0),
+            isFull: Boolean(x.isFull),
+            note: String(x.note || '').slice(0, 60),
+            emoji: String(x.emoji || '🚶'),
+            color: String(x.color || 'white'),
+          }));
+          saveLocalCache();
+          renderApp();
+          showToast(`📥 已還原 ${members.length} 位成員至本地畫面`);
+        } catch (err) {
+          showToast('⚠️ 匯入失敗，請確認檔案格式為正確的 JSON');
+        }
+        elFileImport.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    // 清空本地快取確認 Modal
+    const elClearModal = document.getElementById('clearConfirmModal');
+    document.getElementById('btnOpenClearConfirm').addEventListener('click', () => {
+      elClearModal.classList.remove('hidden');
+      elClearModal.classList.add('flex');
+    });
+    document.getElementById('btnCancelClear').addEventListener('click', () => {
+      elClearModal.classList.add('hidden');
+      elClearModal.classList.remove('flex');
+    });
+    document.getElementById('btnConfirmClear').addEventListener('click', () => {
+      members = [];
+      saveLocalCache();
+      renderApp();
+      elClearModal.classList.add('hidden');
+      elClearModal.classList.remove('flex');
+      showToast('🗑️ 已清空本地快取，點擊「同步最新」可載回雲端資料');
+    });
+
+    // =========================================================
+    // 初始化
+    // =========================================================
+    loadLocalCache();
+    renderTierGuide();
+    renderTierFilterChips();
+    renderApp();
+    fetchCloudData(false);
   </script>
 </body>
 </html>
